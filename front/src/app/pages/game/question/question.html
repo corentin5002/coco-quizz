@@ -1,0 +1,45 @@
+<main class="question">
+  <p class="question__progress">
+    Question {{ state().question_number }} sur {{ state().question_count }}
+  </p>
+  @if (state().seconds_left; as secondsLeft) {
+    <quizz-countdown
+      class="question__countdown"
+      [secondsLeft]="secondsLeft"
+      [duration]="state().playlist?.timer_seconds ?? secondsLeft"
+    />
+  }
+  <h1 class="question__prompt">{{ question().prompt }}</h1>
+
+  @if (question().media; as media) {
+    @if (media.kind === 'image') {
+      <img class="question__image" [src]="media.url" alt="Illustration de la question" />
+    } @else {
+      <audio class="question__audio" controls [src]="media.url"></audio>
+    }
+  }
+
+  <div class="question__options">
+    <p class="question__instruction">{{ instruction() }}</p>
+    @for (option of options(); track option.id) {
+      <button
+        quizzAnswerOption
+        [label]="option.label"
+        [detail]="option.detail"
+        [isSelected]="option.isSelected"
+        [rank]="option.rank"
+        [verdict]="option.verdict"
+        [result]="option.result"
+        [isCelebrated]="option.isCelebrated"
+        [disabled]="!canAnswer()"
+        (click)="pick(option.id)"
+      ></button>
+    }
+  </div>
+</main>
+
+<quizz-action-bar [hint]="hint()">
+  @if (you().is_host) {
+    <button quizzButton (click)="next()">{{ nextLabel() }}</button>
+  }
+</quizz-action-bar>

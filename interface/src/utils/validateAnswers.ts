@@ -1,0 +1,19 @@
+import type { ArrayFieldValidation } from 'payload'
+
+import { MAX_ANSWERS, MAX_ORDERED_ANSWERS, MIN_ANSWERS } from '@/utils/questionTypes'
+
+type Answer = { isCorrect?: boolean | null }
+
+/** Same rules as GameQuestion.validate() in back/app/game/engine.py, checked while typing. */
+export const validateAnswers: ArrayFieldValidation = (value, { data }) => {
+  const answers = (Array.isArray(value) ? value : []) as Answer[]
+  const { questionType } = data as { questionType?: string }
+  const max = questionType === 'ordering' ? MAX_ORDERED_ANSWERS : MAX_ANSWERS
+
+  if (answers.length < MIN_ANSWERS) return `Il faut au moins ${MIN_ANSWERS} réponses.`
+  if (answers.length > max) return `Il faut au maximum ${max} réponses.`
+  if (questionType === 'quiz' && !answers.some((answer) => answer.isCorrect)) {
+    return 'Coche au moins une bonne réponse.'
+  }
+  return true
+}

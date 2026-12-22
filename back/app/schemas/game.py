@@ -1,18 +1,16 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
-from app.game.engine import Phase
+from app.game.engine import GameOption, GamePlaylist, GameQuestion, Phase, QuestionType
 
 PlayerName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
 
 class GameCreate(BaseModel):
-    playlist_id: int
     host_name: PlayerName
     # True: the host also answers. False: the host is only the game master.
     host_plays: bool
-    shuffle: bool = False
 
 
 class PlayerCreate(BaseModel):
@@ -30,4 +28,56 @@ class PlayerSession(BaseModel):
 class GameSummary(BaseModel):
     code: str
     phase: Phase
+    host_name: str
     player_count: int
+
+
+class OptionInput(BaseModel):
+    label: str = Field(max_length=300)
+    is_correct: bool = False
+    detail: str | None = Field(default=None, max_length=300)
+
+
+class MediaInput(BaseModel):
+    kind: Literal["image", "audio"]
+    url: str
+
+
+class QuestionInput(BaseModel):
+    prompt: str = Field(max_length=1000)
+    question_type: QuestionType
+    media: MediaInput | None = None
+    # In the expected order for "ordering" questions.
+    options: list[OptionInput] = Field(max_length=50)
+
+
+class PlaylistInput(BaseModel):
+    id: int
+    title: str
+    # Null in manual mode.
+    timer_seconds: int | None = Field(default=None, ge=5, le=600)
+    questions: list[QuestionInput]
+
+    def to_game(self) -> GamePlaylist:
+        return GamePlaylist(
+            id=self.id,
+            title=self.title,
+            timer_seconds=self.timer_seconds,
+            questions=[
+                GameQuestion(
+                    prompt=q.prompt,
+                    question_type=q.question_type,
+                    options=[GameOption(o.label, o.is_correct, o.detail) for o in q.options],
+                    media_kind=q.media.kind if q.media else None,
+                    media_url=q.media.url if q.media else None,
+                )
+                for q in self.questions
+            ],
+        )
+
+
+class PlaylistChoice(BaseModel):
+    # Proves that the request comes from the host.
+    token: str = Field(max_length=100)
+    playlist: PlaylistInput
+    shuffle: bool = False

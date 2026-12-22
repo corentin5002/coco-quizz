@@ -1,0 +1,28 @@
+<main class="hub">
+  <header class="hub__header">
+    <h1 class="hub__title">Quizz</h1>
+    <p class="hub__intro">Crée une partie, envoie le lien, et c'est parti.</p>
+  </header>
+
+  <form class="hub__form" (submit)="create($event, name.element.value)">
+    <div class="hub__field">
+      <label class="hub__label" for="host-name">Ton pseudo</label>
+      <input
+        quizzInput
+        #name
+        id="host-name"
+        autocomplete="nickname"
+        maxlength="20"
+        pattern=".*\S.*"
+        required
+      />
+    </div>
+
+    <quizz-choice-list legend="Ton rôle" [choices]="roles" [(value)]="hostPlays" />
+
+    @if (error(); as message) {
+      <p class="hub__error" role="alert">{{ message }}</p>
+    }
+    <button quizzButton type="submit" [disabled]="isCreating()">Créer une partie</button>
+  </form>
+</main>

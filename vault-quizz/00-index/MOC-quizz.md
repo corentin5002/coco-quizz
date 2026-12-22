@@ -14,12 +14,9 @@ Application de quizz multijoueur : des joueurs rejoignent une partie, qui utilis
 ## Domaines
 
 - [[design-system-front]] — tokens CSS (OKLCH, primitives → sémantiques, thèmes clair / sombre) et composants, repris de kasger-money
-- [[back]] — architecture du back FastAPI, Directus, décisions
-- [[temps-reel]] — déroulé d'une partie et messages WebSocket
-
-## Apprentissage
-
-- [[angular-cli]] — commandes Angular CLI
+- [[architecture]] — qui fait quoi entre Payload et FastAPI, décisions
+- [[questions-qcm]] — questions QCM et « Tu préfères », timer des collections
+- [[temps-reel]] — salon, déroulé d'une partie et messages WebSocket
 
 ## Voir aussi
 

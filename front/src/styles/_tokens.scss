@@ -68,7 +68,9 @@
   --orchid-400: oklch(77.4% 0.181 318);
   --mint-400: oklch(82.3% 0.166 164);
   --red-400: oklch(69.1% 0.199 24);
+  --red-600: oklch(53% 0.2 24);
   --green-400: oklch(89.5% 0.221 141);
+  --green-600: oklch(52% 0.17 145);
   --cyan-400: oklch(82.1% 0.14 195);
   --periwinkle-400: oklch(76% 0.125 279);
   --sand-400: oklch(82.7% 0.047 77);
@@ -171,6 +173,9 @@
   --color-expense: var(--violet-400);
   --color-expense-text: var(--violet-300);
   --color-on-income: var(--night-950);
+  --color-danger: var(--red-400);
+  --color-right: var(--green-400);
+  --color-wrong: var(--red-400);
   --color-hero-bg: var(--night-900);
   --color-hero-card: var(--night-800);
   --color-hero-ink: var(--haze-50);
@@ -203,6 +208,9 @@
   --color-expense: var(--violet-500);
   --color-expense-text: var(--violet-700);
   --color-on-income: var(--night-950);
+  --color-danger: var(--red-600);
+  --color-right: var(--green-600);
+  --color-wrong: var(--red-600);
   --color-hero-bg: var(--night-850); // the hero card stays dark
   --color-hero-card: var(--night-700);
   --color-hero-ink: var(--haze-0);

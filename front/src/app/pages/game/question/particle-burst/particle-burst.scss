@@ -1,0 +1,42 @@
+:host {
+  --gold-300: oklch(93% 0.13 98);
+  --gold-400: oklch(86% 0.17 91);
+  --gold-600: oklch(74% 0.16 75);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  opacity: 0;
+  animation: burst var(--duration) cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    // The extra 24px make them fall a little at the end.
+    transform: translate(calc(var(--x) - 50%), calc(var(--y) + 24px - 50%)) scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    display: none;
+  }
+}

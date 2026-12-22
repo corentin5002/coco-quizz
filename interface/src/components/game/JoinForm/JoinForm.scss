@@ -1,0 +1,30 @@
+@use '../../../styleguide/abstracts' as *;
+
+.join-form {
+  @include page-column;
+
+  justify-content: center;
+  min-height: 100dvh;
+
+  &__title {
+    @include display-m;
+
+    overflow-wrap: anywhere;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+  }
+
+  &__label {
+    @include heading;
+  }
+
+  &__error {
+    @include body;
+
+    color: var(--color-danger);
+  }
+}

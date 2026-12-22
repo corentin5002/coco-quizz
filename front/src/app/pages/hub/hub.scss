@@ -1,0 +1,43 @@
+@use 'abstracts' as *;
+
+.hub {
+  @include page-column;
+
+  justify-content: center;
+  min-height: 100dvh;
+
+  &__title {
+    @include display-xl;
+
+    color: var(--color-income-text);
+  }
+
+  &__intro {
+    @include body;
+
+    margin-top: var(--space-4);
+    color: var(--color-ink-2);
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  &__label {
+    @include heading;
+  }
+
+  &__error {
+    @include body;
+
+    color: var(--color-danger);
+  }
+}

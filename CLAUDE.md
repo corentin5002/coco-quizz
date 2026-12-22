@@ -13,7 +13,7 @@ All generated variables, functions or any code terms (including comments) need t
 | Terme | Dans le code | Définition |
 |---|---|---|
 | partie | `game` | session de jeu à laquelle les joueurs se connectent, elle utilise une playlist |
-| playlist | `playlist` | collection de questions |
+| collection (ou playlist) | `playlist` | collection de questions. « Collection » dans l'interface |
 | hôte | `host` | personne qui fait avancer la partie |
 
 L'hôte a deux modes possibles :
@@ -23,31 +23,34 @@ L'hôte a deux modes possibles :
 
 | Couche | Techno |
 |---|---|
-| Front | Angular 22, SCSS, sans SSR (`front/`) |
-| Back | Python 3.14, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 (`back/`), portage Spring Boot envisagé plus tard |
-| CMS | Directus 12, branché sur la même base : saisie des questions et des playlists |
+| Site des joueurs et admin | Next.js 16, React 19, Payload CMS 3, SCSS (`interface/`). Seul à accéder à la base |
+| Partie en direct | Python 3.14, FastAPI, WebSocket, sans base de données (`back/`) |
+| Base | PostgreSQL 17, schéma géré par les migrations Payload |
 | Mise en ligne | serveur perso, domaine prévu : `coco-quizz.yukihana.fr` |
+
+`front/` est l'ancien front Angular, remplacé par `interface/`. Ne plus y toucher, il sera supprimé.
 
 La liste des fonctionnalités voulues est dans `vault-quizz/TODO.md`. Elle appartient à l'utilisateur : la lire, ne pas la réécrire sans demande.
 
 # Commandes
 
 ```bash
-# From the root. First time: copy .env.example to .env and fill it in.
-docker compose up -d --build                      # API docs on :8090/docs, Directus on :8055
-docker compose exec api python -m app.cms_setup   # describe the tables to Directus, after the first start or a schema change
-docker compose exec api python -m app.seed        # demo playlist
-docker compose exec api alembic revision --autogenerate -m "message"
+# From the root: database and game service. First time: copy .env.example to .env and fill it in.
+docker compose up -d --build
 
-# From front/
-npm install                       # first time only
-npx ng serve --host 0.0.0.0       # :4200, also reachable from phones; proxies /api and /ws
-npx ng build
-npx ng test
+# From interface/. First time: copy .env.example to .env and fill it in, then npm install.
+npm run migrate               # creates or updates the tables
+npm run seed                  # test playlists, can be run again
+npm run dev                   # site on :4200, admin on :4200/admin, this computer only
+npm run dev:phone             # same, also reachable from the local network
+npm run lint && npm test && npm run build
 
-# From back/, in a virtualenv with requirements-dev.txt. The test database is wiped on every run.
-docker compose exec db createdb -U quizz quizz_test   # first time only
-TEST_DATABASE_URL=postgresql+psycopg://quizz:PASSWORD@127.0.0.1:5433/quizz_test python -m pytest
+# After changing a file of src/collections/
+npm run generate:types && npm run migrate:create -- short_name && npm run migrate
+npm run generate:importmap    # only when an admin component is added or moved
+
+# From back/, in a virtualenv with requirements-dev.txt
+python -m pytest
 ```
 
 Après une modification du moteur de partie ou du WebSocket, lancer les tests du back avant de rendre la main.
@@ -93,21 +96,23 @@ Au 2026-12-22, notes existantes :
 - `TODO.md` — liste des fonctionnalités, tenue par l'utilisateur
 - `00-index/MOC-quizz.md` — point d'entrée
 - `10-projet/conventions.md` — langue, nommage, front
-- `20-domaines/back.md` — architecture du back, Directus, décisions
-- `20-domaines/temps-reel.md` — déroulé d'une partie et messages WebSocket, à lire avant de coder le front
-- `20-domaines/design-system-front.md` — tokens CSS (OKLCH, thèmes), composants, décisions reprises de kasger-money
-- `30-apprentissage/angular-cli.md` — commandes Angular CLI
+- `20-domaines/architecture.md` — qui fait quoi entre Payload et FastAPI, décisions et alternatives rejetées
+- `20-domaines/questions-qcm.md` — types de questions, révélation, timer des collections
+- `20-domaines/temps-reel.md` — salon, déroulé d'une partie et messages WebSocket
+- `20-domaines/design-system-front.md` — tokens CSS (OKLCH, thèmes), composants
 
 # Conventions de code
 
 - **Langue** : identifiants, commentaires, docstrings, TODO, messages de commit → **anglais**. Les chaînes affichées à l'utilisateur citées dans un commentaire restent en français, entre guillemets.
 - **Contenus rendus** (libellés d'interface, messages affichés) : français.
 - **Documentation générée** (vault, ce fichier) : français.
-- **Schéma** : toute modification passe par une migration Alembic, jamais par l'interface de Directus.
+- **Payload** (règles reprises de quietice) : libellés en français ; un hook par fichier dans `src/hooks/` ; conditions, validations et fonctions pures dans `src/utils/`, jamais écrites dans la collection ; `push: false`, donc toute modification du schéma passe par une migration.
+- **Composants React** : `src/components/<ui|game>/Nom/Nom.tsx` et `Nom.scss`, classes en BEM.
 - **Front** : les composants n'utilisent que les tokens sémantiques (`--color-*`, `--shadow-*`), les `--cat-*` et les échelles (`--space-*`, `--radius-*`, `--font-*`), jamais une couleur en dur ni une primitive (`--night-*`, `--lime-*`…).
 
 # Sécurité
 
 - Ne jamais modifier les fichiers `.env` ni recopier leur contenu (secrets) dans une réponse ou une note.
-- Toute entrée utilisateur est validée côté serveur par un schéma.
+- Toute entrée utilisateur est validée côté serveur par un schéma : Zod dans `interface/src/actions/`, Pydantic dans `back/`.
+- Une bonne réponse n'est jamais envoyée au navigateur avant la révélation, et les collections Payload ne sont lisibles qu'avec un compte.
 - Une base de données n'est exposée que sur `127.0.0.1`.

@@ -1,0 +1,24 @@
+<section class="share-link">
+  <label class="share-link__label" for="share-link">Envoie ce lien aux joueurs</label>
+  <input
+    quizzInput
+    #field
+    id="share-link"
+    readonly
+    [value]="link()"
+    (focus)="field.element.select()"
+  />
+  <div class="share-link__actions">
+    @if (canShare) {
+      <button quizzButton (click)="share()">Partager</button>
+    }
+    <button
+      quizzButton
+      [variant]="canShare ? 'secondary' : 'primary'"
+      (click)="copy(field.element)"
+    >
+      {{ isCopied() ? 'Lien copié' : 'Copier le lien' }}
+    </button>
+  </div>
+  <span class="visually-hidden" role="status">{{ isCopied() ? 'Lien copié' : '' }}</span>
+</section>

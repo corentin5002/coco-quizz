@@ -1,0 +1,18 @@
+<fieldset class="choice-list">
+  <legend class="choice-list__legend">{{ legend() }}</legend>
+  @for (choice of choices(); track choice.value) {
+    <label class="choice-list__item">
+      <input
+        class="choice-list__radio"
+        type="radio"
+        [name]="groupName"
+        [checked]="choice.value === value()"
+        (change)="value.set(choice.value)"
+      />
+      <span class="choice-list__text">
+        <span class="choice-list__label">{{ choice.label }}</span>
+        <span class="choice-list__hint">{{ choice.hint }}</span>
+      </span>
+    </label>
+  }
+</fieldset>

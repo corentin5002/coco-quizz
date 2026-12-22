@@ -1,9 +1,16 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  // Placeholder: "/" renders nothing until the home page exists.
-  // pathMatch 'full' is required: with the default 'prefix', '' would match every URL.
-  { path: '', pathMatch: 'full', children: [] },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/hub/hub').then((m) => m.Hub),
+  },
+  {
+    // Shared by the host with the players: changing it breaks the links already sent.
+    path: 'partie/:code',
+    loadComponent: () => import('./pages/game/game').then((m) => m.GamePage),
+  },
   {
     path: 'component-showcase',
     loadComponent: () =>
@@ -11,4 +18,5 @@ export const routes: Routes = [
         (m) => m.ComponentsShowcase,
       ),
   },
+  { path: '**', redirectTo: '' },
 ];

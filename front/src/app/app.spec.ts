@@ -17,6 +17,11 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  it('opens on the hub', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    expect(harness.routeNativeElement?.textContent).toContain('Créer une partie');
+  });
+
   it('serves the component showcase on its own URL', async () => {
     const harness = await RouterTestingHarness.create('/component-showcase');
     expect(harness.routeNativeElement?.querySelector('.components-showcase')).toBeTruthy();

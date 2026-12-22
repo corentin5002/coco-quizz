@@ -1,11 +1,11 @@
-"""WebSocket contract with the front. Keep vault-quizz/20-domaines/temps-reel.md in sync."""
+"""WebSocket contract with interface/src/game/types.ts. Keep vault-quizz/20-domaines/temps-reel.md in sync."""
 
+import time
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.game.engine import Game, Phase, Player
-from app.models.question import QuestionType
+from app.game.engine import Game, Phase, Player, QuestionType
 
 
 class JoinCommand(BaseModel):
@@ -26,8 +26,16 @@ class AdvanceCommand(BaseModel):
     step: int
 
 
-command_adapter: TypeAdapter[AnswerCommand | AdvanceCommand] = TypeAdapter(
-    Annotated[AnswerCommand | AdvanceCommand, Field(discriminator="type")]
+class ReadyCommand(BaseModel):
+    type: Literal["ready"]
+    is_ready: bool
+
+
+# Choosing the playlist is not a command: see PUT /games/{code}/playlist.
+Command = ReadyCommand | AnswerCommand | AdvanceCommand
+
+command_adapter: TypeAdapter[Command] = TypeAdapter(
+    Annotated[Command, Field(discriminator="type")]
 )
 
 
@@ -36,6 +44,8 @@ class OptionView(BaseModel):
     label: str
     # Always null before the reveal.
     detail: str | None
+    # Only on the reveal of a "would you rather" question.
+    votes: int | None
 
 
 class MediaView(BaseModel):
@@ -59,11 +69,19 @@ class PlayerView(BaseModel):
     is_host: bool
     is_playing: bool
     is_connected: bool
+    is_ready: bool
     score: int
     rank: int | None
     has_answered: bool
-    # Null outside of the reveal phase.
+    # Null outside of the reveal phase, and when there is no right answer.
     is_right: bool | None
+
+
+class PlaylistView(BaseModel):
+    id: int
+    title: str
+    # Null in manual mode.
+    timer_seconds: int | None
 
 
 class StateMessage(BaseModel):
@@ -71,8 +89,14 @@ class StateMessage(BaseModel):
     code: str
     phase: Phase
     step: int
+    # Null until the host has chosen one.
+    playlist: PlaylistView | None
+    # Lobby only: what is missing to start, in French. Null when the host can start.
+    start_blocker: str | None
     question_number: int
     question_count: int
+    # Time left to answer, null without timer. A duration and not a date: phone clocks differ.
+    seconds_left: float | None
     your_id: str
     players: list[PlayerView]
     question: QuestionView | None
@@ -83,9 +107,10 @@ class ErrorMessage(BaseModel):
     message: str
 
 
-def build_state(game: Game, viewer: Player, connected_ids: set[str]) -> StateMessage:
+def build_state(game: Game, viewer: Player) -> StateMessage:
     """Everything `viewer` is allowed to see. Nobody gets the solution before the reveal."""
     is_reveal = game.phase == Phase.REVEAL
+    has_right_answer = is_reveal and game.question.has_solution
     question = None
     if game.phase in (Phase.QUESTION, Phase.REVEAL):
         current = game.question
@@ -96,7 +121,14 @@ def build_state(game: Game, viewer: Player, connected_ids: set[str]) -> StateMes
             if current.media_url
             else None,
             options=[
-                OptionView(id=o.id, label=o.label, detail=o.detail if is_reveal else None)
+                OptionView(
+                    id=o.id,
+                    label=o.label,
+                    detail=o.detail if is_reveal else None,
+                    votes=game.count_votes(o.id)
+                    if is_reveal and not current.has_solution
+                    else None,
+                )
                 for o in current.displayed_options
             ],
             your_answer=viewer.answer,
@@ -106,8 +138,17 @@ def build_state(game: Game, viewer: Player, connected_ids: set[str]) -> StateMes
         code=game.code,
         phase=game.phase,
         step=game.step,
+        playlist=PlaylistView(
+            id=game.playlist.id,
+            title=game.playlist.title,
+            timer_seconds=game.playlist.timer_seconds,
+        )
+        if game.playlist
+        else None,
+        start_blocker=game.start_blocker if game.phase == Phase.LOBBY else None,
         question_number=0 if game.phase == Phase.LOBBY else game.question_index + 1,
         question_count=len(game.questions),
+        seconds_left=max(0, game.deadline - time.monotonic()) if game.deadline else None,
         your_id=viewer.id,
         players=[
             PlayerView(
@@ -115,11 +156,14 @@ def build_state(game: Game, viewer: Player, connected_ids: set[str]) -> StateMes
                 name=p.name,
                 is_host=p.is_host,
                 is_playing=p.is_playing,
-                is_connected=p.id in connected_ids,
+                is_connected=p.is_connected,
+                is_ready=p.is_ready,
                 score=p.score,
                 rank=game.rank(p) if p.is_playing else None,
                 has_answered=question is not None and p.answer is not None,
-                is_right=game.question.is_right(p.answer) if is_reveal and p.is_playing else None,
+                is_right=game.question.is_right(p.answer)
+                if has_right_answer and p.is_playing
+                else None,
             )
             for p in game.players
         ],

@@ -1,0 +1,38 @@
+@use '../../../styleguide/abstracts' as *;
+
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--color-income-text);
+}
+
+.countdown--urgent {
+  color: var(--color-danger);
+}
+
+.countdown {
+  &__track {
+    flex: 1;
+    height: var(--space-8);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+    overflow: hidden;
+  }
+
+  &__bar {
+    display: block;
+    height: 100%;
+    background: currentColor;
+    transform-origin: left;
+    // Smooths the steps between two refreshes.
+    transition: transform 0.2s linear;
+  }
+
+  &__seconds {
+    @include display-s;
+
+    min-width: 3.25rem;
+    text-align: right;
+  }
+}

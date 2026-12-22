@@ -4,7 +4,14 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from app.game.engine import GameError, Player
-from app.game.protocol import AdvanceCommand, AnswerCommand, JoinCommand, command_adapter
+from app.game.protocol import (
+    AdvanceCommand,
+    AnswerCommand,
+    Command,
+    JoinCommand,
+    ReadyCommand,
+    command_adapter,
+)
 from app.game.room import Connection, Room, registry
 
 router = APIRouter()
@@ -14,7 +21,7 @@ JOIN_TIMEOUT_SECONDS = 10
 CLOSE_REJECTED = 4404
 
 
-@router.websocket("/ws/games/{code}")
+@router.websocket("/games/{code}/ws")
 async def game_socket(websocket: WebSocket, code: str) -> None:
     await websocket.accept()
     room = registry.get(code)
@@ -27,8 +34,7 @@ async def game_socket(websocket: WebSocket, code: str) -> None:
         return
 
     connection = Connection(websocket, player)
-    room.connections.add(connection)
-    room.broadcast()
+    room.connect(connection)
     sender = asyncio.create_task(connection.send_updates(room))
     try:
         await _receive_commands(websocket, room, connection)
@@ -37,8 +43,7 @@ async def game_socket(websocket: WebSocket, code: str) -> None:
     finally:
         # No await here: the cleanup must be complete even if this handler is being cancelled.
         sender.cancel()
-        room.connections.discard(connection)
-        room.broadcast()
+        room.disconnect(connection)
 
 
 async def _authenticate(websocket: WebSocket, room: Room | None) -> Player | None:
@@ -55,14 +60,21 @@ async def _receive_commands(websocket: WebSocket, room: Room, connection: Connec
     while True:
         text = await websocket.receive_text()
         try:
-            match command_adapter.validate_json(text):
-                case AnswerCommand(step=step, option_ids=option_ids):
-                    room.game.answer(connection.player, option_ids, step)
-                case AdvanceCommand(step=step):
-                    room.game.advance(connection.player, step)
+            _run_command(command_adapter.validate_json(text), room, connection.player)
         except ValidationError:
             connection.notify("Message invalide.")
         except GameError as error:
             connection.notify(str(error))
         else:
             room.broadcast()
+
+
+def _run_command(command: Command, room: Room, player: Player) -> None:
+    game = room.game
+    match command:
+        case ReadyCommand(is_ready=is_ready):
+            game.set_ready(player, is_ready)
+        case AnswerCommand(step=step, option_ids=option_ids):
+            game.answer(player, option_ids, step)
+        case AdvanceCommand(step=step):
+            room.advance(player, step)

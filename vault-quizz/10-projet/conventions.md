@@ -6,18 +6,13 @@ tags: [projet, conventions, nommage]
 
 Règles de langue et de style : voir `CLAUDE.md` à la racine du repo (identifiants en anglais, contenus affichés et documentation en français).
 
-## Front
+## Interface
 
-- Préfixe des sélecteurs : `quizz` (dans `angular.json`), par exemple `<quizz-root>` ou `button[quizzButton]`.
-- Fichiers, dossiers et sélecteurs en kebab-case, classes en PascalCase, sans suffixe `.component`.
-- CSS en BEM : `bloc__element--modificateur`, avec des mots en kebab-case à l'intérieur (`category-chip__label`).
-- `shared/ui/` pour les composants réutilisables, `shared/svg/` pour les icônes, `pages/` à la racine de `src/app/` pour les nouvelles pages routées.
-
-## Nommage SQL / base de données
-
-- `snake_case` minuscule, tables au pluriel, colonnes au singulier.
-- **Le suffixe dit le type** : `_date` → date sans heure, `_at` → horodatage, `is_` (préfixe) → booléen, `_id` → clé étrangère.
-- Éviter les mots-clés SQL comme noms de colonne (`type`, `user`, `order`…), par exemple `question_type`.
+- Composants React : un dossier par composant, `Nom/Nom.tsx` et `Nom/Nom.scss`.
+- CSS en BEM : `bloc__element--modificateur`, avec des mots en kebab-case à l'intérieur (`answer-option__label`).
+- Champs Payload en camelCase (`timerSeconds`), booléens préfixés par `is`. Payload en tire les colonnes en `snake_case`.
+- Éviter `type` comme nom de champ, par exemple `questionType`.
+- Les messages échangés avec le service de jeu restent en `snake_case`, comme en Python.
 
 ## Voir aussi
 

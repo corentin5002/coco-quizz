@@ -7,4 +7,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Live games are kept in memory: never add --workers here.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0"]

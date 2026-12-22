@@ -1,0 +1,20 @@
+<main class="join-form">
+  <h1 class="join-form__title">{{ game().host_name }} t'invite à jouer</h1>
+
+  <form class="join-form__form" (submit)="join($event, name.element.value)">
+    <label class="join-form__label" for="player-name">Ton pseudo</label>
+    <input
+      quizzInput
+      #name
+      id="player-name"
+      autocomplete="nickname"
+      maxlength="20"
+      pattern=".*\S.*"
+      required
+    />
+    @if (error(); as message) {
+      <p class="join-form__error" role="alert">{{ message }}</p>
+    }
+    <button quizzButton type="submit" [disabled]="isJoining()">Rejoindre la partie</button>
+  </form>
+</main>

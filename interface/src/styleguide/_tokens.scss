@@ -1,0 +1,226 @@
+// =============================================================
+// Design tokens, emitted as CSS custom properties.
+// Loaded ONCE from main.scss; never @use this file in a component
+// (it emits CSS, so the whole :root block would be duplicated).
+// Components read tokens directly with var(--…), no import needed.
+//
+// Two layers:
+//   1. Primitives: raw values. Not meant to be used in components.
+//   2. Semantics: named by role, one value per theme. Use these.
+//
+// Colors are written as oklch(L C H):
+//   L = perceived lightness (0% black → 100% white)
+//   C = chroma / intensity (0 = gray)
+//   H = hue angle (~25 red, 70 orange, 100 yellow, 145 green, 250 blue, 300 violet)
+// Scale steps: the higher the number, the darker the color (lower L), in every palette.
+//
+// Sizes are in rem (1rem = 16px with the default browser setting), so they follow
+// the user's font size preference. Font size names keep the pixel value as a label:
+// --font-size-14 = 0.875rem = 14px at the default setting.
+// =============================================================
+
+:root {
+  // ---------------------------------------------------------------
+  // 1. PRIMITIVES
+  // ---------------------------------------------------------------
+
+  // ---- Neutral dark ("night") ----
+  --night-950: oklch(13.7% 0.016 277);
+  --night-900: oklch(18.7% 0.027 277);
+  --night-850: oklch(20% 0.049 285);
+  --night-800: oklch(23.8% 0.037 276);
+  --night-750: oklch(25.1% 0.042 275);
+  --night-700: oklch(26% 0.057 286);
+  --night-650: oklch(29.4% 0.048 276);
+  --night-500: oklch(35.5% 0.055 288);
+  --night-450: oklch(38% 0.062 277);
+
+  // ---- Neutral light ("haze") ----
+  --haze-0: oklch(100% 0 0);
+  --haze-25: oklch(96.7% 0.011 292);
+  --haze-50: oklch(95.8% 0.02 280);
+  --haze-100: oklch(95% 0.015 290);
+  --haze-150: oklch(94.2% 0.016 294);
+  --haze-200: oklch(90.8% 0.024 291);
+  --haze-250: oklch(84% 0.045 280);
+  --haze-300: oklch(78.8% 0.041 290);
+  --haze-350: oklch(78.4% 0.048 289);
+  --haze-400: oklch(67.2% 0.055 279);
+  --haze-600: oklch(48.8% 0.056 288);
+
+  // ---- Lime (income) ----
+  --lime-300: oklch(93% 0.197 127);
+  --lime-400: oklch(91.9% 0.224 129);
+  --lime-600: oklch(74.4% 0.203 131);
+  --lime-800: oklch(51.9% 0.15 135);
+
+  // ---- Violet (expenses) ----
+  --violet-300: oklch(72.5% 0.169 300);
+  --violet-400: oklch(63% 0.231 298);
+  --violet-500: oklch(55% 0.247 291);
+  --violet-700: oklch(47.4% 0.241 290);
+
+  // ---- Category colors (example values: in production they come from the API) ----
+  --orange-400: oklch(75% 0.167 51);
+  --yellow-400: oklch(87.9% 0.162 91);
+  --blue-400: oklch(71.3% 0.159 247);
+  --pink-400: oklch(68.6% 0.218 3);
+  --orchid-400: oklch(77.4% 0.181 318);
+  --mint-400: oklch(82.3% 0.166 164);
+  --red-400: oklch(69.1% 0.199 24);
+  --red-600: oklch(53% 0.2 24);
+  --green-400: oklch(89.5% 0.221 141);
+  --green-600: oklch(52% 0.17 145);
+  --cyan-400: oklch(82.1% 0.14 195);
+  --periwinkle-400: oklch(76% 0.125 279);
+  --sand-400: oklch(82.7% 0.047 77);
+
+  // ---- Opacities (unitless, used as the alpha channel: color / var(--alpha-…)) ----
+  --alpha-soft: 0.2; // category chip background (rule: category color at 20%)
+  --alpha-nav: 0.1;
+  --alpha-sel: 0.07;
+  --alpha-dim: 0.45; // unselected chart bars
+
+  // ---- Spacing (4px grid) ----
+  --space-3: 0.1875rem; // 3px
+  --space-4: 0.25rem; // 4px
+  --space-8: 0.5rem; // 8px
+  --space-12: 0.75rem; // 12px
+  --space-16: 1rem; // 16px
+  --space-20: 1.25rem; // 20px
+  --space-24: 1.5rem; // 24px
+  --space-32: 2rem; // 32px
+  --space-40: 2.5rem; // 40px
+
+  // ---- Radii ----
+  --radius-4: 0.25rem; // 4px
+  --radius-8: 0.5rem; // 8px
+  --radius-10: 0.625rem; // 10px
+  --radius-14: 0.875rem; // 14px
+  --radius-18: 1.125rem; // 18px
+  --radius-full: 999px;
+
+  // ---- Typography ----
+  --font-display: 'Chakra Petch', Inter, system-ui, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+
+  --font-size-11: 0.6875rem;
+  --font-size-12: 0.75rem;
+  --font-size-13: 0.8125rem;
+  --font-size-14: 0.875rem;
+  --font-size-16: 1rem;
+  --font-size-24: 1.5rem;
+  --font-size-30: 1.875rem;
+  --font-size-32: 2rem;
+  --font-size-36: 2.25rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  // ---- Interaction sizes ----
+  --touch-target: 2.75rem; // 44px
+  --touch-target-sm: 2.25rem; // 36px
+
+  // ---- Categories (main color + derived "soft" background) ----
+  --cat-housing: var(--orange-400); // "logement"
+  --cat-food: var(--yellow-400); // "alimentation"
+  --cat-transport: var(--blue-400); // "transport"
+  --cat-leisure: var(--pink-400); // "loisirs"
+  --cat-shopping: var(--orchid-400); // "shopping"
+  --cat-health: var(--mint-400); // "santé"
+  --cat-subscriptions: var(--red-400); // "abonnements"
+  --cat-activity: var(--green-400); // "activité"
+  --cat-freelance: var(--cyan-400); // "freelance"
+  --cat-refunds: var(--periwinkle-400); // "remboursements"
+  --cat-other-income: var(--sand-400); // "autres revenus"
+
+  --cat-housing-soft: oklch(from var(--cat-housing) l c h / var(--alpha-soft));
+  --cat-food-soft: oklch(from var(--cat-food) l c h / var(--alpha-soft));
+  --cat-transport-soft: oklch(from var(--cat-transport) l c h / var(--alpha-soft));
+  --cat-leisure-soft: oklch(from var(--cat-leisure) l c h / var(--alpha-soft));
+  --cat-shopping-soft: oklch(from var(--cat-shopping) l c h / var(--alpha-soft));
+  --cat-health-soft: oklch(from var(--cat-health) l c h / var(--alpha-soft));
+  --cat-subscriptions-soft: oklch(from var(--cat-subscriptions) l c h / var(--alpha-soft));
+  --cat-activity-soft: oklch(from var(--cat-activity) l c h / var(--alpha-soft));
+  --cat-freelance-soft: oklch(from var(--cat-freelance) l c h / var(--alpha-soft));
+  --cat-refunds-soft: oklch(from var(--cat-refunds) l c h / var(--alpha-soft));
+  --cat-other-income-soft: oklch(from var(--cat-other-income) l c h / var(--alpha-soft));
+}
+
+// ---------------------------------------------------------------
+// 2. SEMANTICS (one value per theme)
+// Theme switch at runtime: set data-theme="light" | "dark" on <html>.
+// ---------------------------------------------------------------
+
+// ---- Dark theme (default) ----
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: var(--night-950);
+  --color-surface: var(--night-900);
+  --color-surface-2: var(--night-800);
+  --color-border: var(--night-650);
+  --color-axis: var(--night-450);
+  --color-grid: var(--night-750);
+  --color-ink: var(--haze-50);
+  --color-ink-2: var(--haze-250);
+  --color-muted: var(--haze-400);
+  --color-income: var(--lime-400);
+  --color-income-text: var(--lime-300);
+  --color-expense: var(--violet-400);
+  --color-expense-text: var(--violet-300);
+  --color-on-income: var(--night-950);
+  --color-danger: var(--red-400);
+  --color-right: var(--green-400);
+  --color-wrong: var(--red-400);
+  --color-hero-bg: var(--night-900);
+  --color-hero-card: var(--night-800);
+  --color-hero-ink: var(--haze-50);
+  --color-hero-muted: var(--haze-400);
+  --color-hero-accent: var(--lime-300);
+  --color-hero-negative: var(--violet-300);
+  --color-nav-active-bg: oklch(from var(--lime-400) l c h / var(--alpha-nav));
+  --color-selection-bg: oklch(from var(--lime-400) l c h / var(--alpha-sel));
+
+  --shadow-glow-income: 0 0 12px oklch(from var(--lime-400) l c h / 0.5);
+  --shadow-glow-expense: 0 0 12px oklch(from var(--violet-400) l c h / 0.6);
+  --shadow-glow-hero: 0 0 32px oklch(from var(--lime-400) l c h / 0.15);
+}
+
+// ---- Light theme ----
+[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: var(--haze-25);
+  --color-surface: var(--haze-0);
+  --color-surface-2: var(--haze-100);
+  --color-border: var(--haze-200);
+  --color-axis: var(--haze-300);
+  --color-grid: var(--haze-150);
+  --color-ink: var(--night-850);
+  --color-ink-2: var(--night-500);
+  --color-muted: var(--haze-600);
+  --color-income: var(--lime-600);
+  --color-income-text: var(--lime-800);
+  --color-expense: var(--violet-500);
+  --color-expense-text: var(--violet-700);
+  --color-on-income: var(--night-950);
+  --color-danger: var(--red-600);
+  --color-right: var(--green-600);
+  --color-wrong: var(--red-600);
+  --color-hero-bg: var(--night-850); // the hero card stays dark
+  --color-hero-card: var(--night-700);
+  --color-hero-ink: var(--haze-0);
+  --color-hero-muted: var(--haze-350);
+  --color-hero-accent: var(--lime-300);
+  --color-hero-negative: var(--violet-300);
+  --color-nav-active-bg: oklch(from var(--lime-600) l c h / 0.12);
+  --color-selection-bg: oklch(from var(--lime-600) l c h / 0.1);
+
+  --shadow-glow-income: 0 0 8px oklch(from var(--lime-600) l c h / 0.35);
+  --shadow-glow-expense: 0 0 8px oklch(from var(--violet-500) l c h / 0.3);
+  --shadow-glow-hero: 0 8px 32px oklch(from var(--lime-600) l c h / 0.25);
+}

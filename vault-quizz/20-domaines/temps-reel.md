@@ -4,42 +4,64 @@ tags: [temps-reel, websocket, api]
 
 # Temps réel
 
-Le serveur pilote la partie et envoie l'état complet à chaque changement. Le front remplace son état par le dernier reçu et ne calcule rien. Contrat exact : `back/app/game/protocol.py`.
+Le serveur pilote la partie et envoie l'état complet à chaque changement. Le front remplace son état par le dernier reçu et ne calcule rien. Contrat exact : `back/app/game/protocol.py`, recopié dans `interface/src/game/types.ts`.
 
 ## Rejoindre
 
-1. `GET /api/playlists` liste les playlists jouables.
-2. L'hôte crée la partie : `POST /api/games` avec `{playlist_id, host_name, host_plays, shuffle}`. `host_plays: false` donne un maître du jeu, qui ne répond pas.
-3. Les autres : `POST /api/games/{code}/players` avec `{name}`. `GET /api/games/{code}` permet de vérifier un code.
-4. Ces deux POST renvoient `{code, player_id, token}`. **Garder le `token` dans le `localStorage`** : c'est lui qui permet de revenir après une mise en veille du téléphone.
+Le navigateur passe par des server actions (`interface/src/actions/game.ts`), qui appellent FastAPI.
 
-Les erreurs REST ont un `detail` en français, affichable tel quel pour les codes 404 et 409.
+1. L'hôte crée la partie depuis le hub (`/`) : `createGame`, puis `POST /games`. `host_plays: false` donne un maître du jeu, qui ne répond pas.
+2. Il arrive sur `/partie/{code}`, l'adresse qu'il partage. Changer cette route casse les liens déjà envoyés.
+3. Les autres ouvrent le lien, qui affiche le nom de l'hôte, puis `joinGame` appelle `POST /games/{code}/players`.
+4. Les deux renvoient `{code, player_id, token}`. **Le `token` est gardé dans le `localStorage`** : c'est lui qui permet de revenir après une mise en veille du téléphone.
 
-## Socket `/ws/games/{code}`
+Les erreurs ont un message en français, affichable tel quel.
+
+## Salon (phase `lobby`)
+
+- Chaque joueur se déclare prêt. L'hôte n'a pas à le faire : lancer la partie suffit.
+- L'hôte choisit la collection : `choosePlaylist` lit la collection dans Payload et l'envoie en entier avec `PUT /games/{code}/playlist`. Une modification faite ensuite dans l'admin ne change pas la partie, sauf si l'hôte rechoisit la collection.
+- `start_blocker` dit ce qui manque pour lancer, en français, ou `null` si l'hôte peut lancer. Le serveur refait la vérification au lancement.
+- **Un joueur déconnecté ne bloque pas** : un onglet fermé ne doit pas coincer tout le monde. Il peut revenir après le lancement. On peut aussi rejoindre une partie déjà lancée.
+- Un hôte qui joue peut lancer seul. Un maître du jeu a besoin d'au moins un joueur connecté.
+
+## Socket `/game-socket/{code}`
+
+Next.js la redirige vers `/games/{code}/ws` de FastAPI.
 
 Messages envoyés par le front :
 
 | Message | Quand |
 |---|---|
 | `{"type":"join","token":"…"}` | toujours le premier, dans les 10 secondes |
-| `{"type":"answer","step":1,"option_ids":["…"]}` | en phase `question`, modifiable jusqu'à la révélation |
+| `{"type":"ready","is_ready":true}` | dans le salon |
+| `{"type":"answer","step":1,"option_ids":["…"]}` | en phase `question`, modifiable jusqu'à la révélation. Une liste vide retire la réponse |
 | `{"type":"advance","step":1}` | hôte seulement, passe à la phase suivante |
 
 `step` est recopié du dernier état reçu : un double clic ne saute donc pas de phase.
 
-Messages reçus : `{"type":"state", …}` et `{"type":"error","message":"…"}` (en français, affichable). Une fermeture avec le code `4404` veut dire partie ou token inconnu : effacer le token et revenir à l'accueil. Pour toute autre fermeture, se reconnecter et renvoyer `join`.
+Messages reçus : `{"type":"state", …}` et `{"type":"error","message":"…"}` (en français, affichable). Une fermeture avec le code `4404` veut dire partie ou token inconnu : effacer le token et revenir à l'invitation. Pour toute autre fermeture, se reconnecter et renvoyer `join`.
 
 ## Phases
 
 `lobby → question → reveal → leaderboard → question → … → reveal → finished`
 
 - `question` est `null` hors des phases `question` et `reveal`.
+- `seconds_left` donne le temps restant au moment de l'envoi, ou `null` sans timer. À zéro, le serveur passe seul en `reveal`.
+- `votes` n'est rempli qu'à la révélation d'une question « Tu préfères ».
 - `solution` et `detail` restent `null` avant `reveal`, pour tout le monde, maître du jeu compris : son écran peut être projeté.
 - Pour `ordering`, `option_ids` et `solution` sont des listes ordonnées. Les options arrivent déjà mélangées.
 - Une réponse entièrement juste vaut 1 point, sinon 0. Les ex æquo partagent le même `rank`.
 
+## Côté interface
+
+- `game/GameConnection.ts` : la socket, la reconnexion et le dernier état reçu, sans React. `game/GameContext.tsx` la relie aux composants.
+- `components/game/GamePage/` : la même adresse affiche tour à tour pseudo, salon, questions, classement. Changer de phase ne change pas d'URL, donc recharger la page ramène toujours au bon écran.
+- La sélection du joueur s'affiche sans attendre le serveur. Elle est liée au `step` : un nouvel état du même `step` ne l'efface pas.
+
 ## Voir aussi
 
-- [[back]]
+- [[architecture]]
+- [[questions-qcm]]
 - [[design-system-front]]
 - [[MOC-quizz]]

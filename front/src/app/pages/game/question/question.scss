@@ -1,0 +1,56 @@
+@use 'abstracts' as *;
+
+:host {
+  @include screen;
+
+  // An answer grows over the screen edges for an instant: no sideways scrolling.
+  overflow-x: clip;
+}
+
+.question {
+  @include page-column;
+
+  flex: 1;
+  gap: var(--space-16);
+
+  &__progress {
+    color: var(--color-income-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // Still visible when a long question makes the page scroll.
+  &__countdown {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: var(--space-8) 0;
+    background: var(--color-bg);
+  }
+
+  &__prompt {
+    @include display-s;
+
+    overflow-wrap: anywhere;
+  }
+
+  &__image {
+    width: 100%;
+    max-height: 35dvh;
+    border-radius: var(--radius-14);
+    object-fit: contain;
+  }
+
+  &__audio {
+    width: 100%;
+  }
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+  }
+
+  &__instruction {
+    color: var(--color-muted);
+  }
+}

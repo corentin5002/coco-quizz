@@ -6,7 +6,7 @@ import time
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from app.game.engine import Game, GameError, GameQuestion, Player
+from app.game.engine import Game, GameError, Player
 from app.game.protocol import ErrorMessage, build_state
 
 # No I, L or O: the code is read aloud or typed from another screen.
@@ -49,10 +49,34 @@ class Room:
         self.game = game
         self.connections: set[Connection] = set()
         self.last_activity = time.monotonic()
+        self._timer: asyncio.TimerHandle | None = None
 
     def state_for(self, player: Player) -> str:
-        connected_ids = {connection.player.id for connection in self.connections}
-        return build_state(self.game, player, connected_ids).model_dump_json()
+        return build_state(self.game, player).model_dump_json()
+
+    def connect(self, connection: Connection) -> None:
+        self.connections.add(connection)
+        connection.player.is_connected = True
+        self.broadcast()
+
+    def disconnect(self, connection: Connection) -> None:
+        self.connections.discard(connection)
+        player = connection.player
+        player.is_connected = any(other.player is player for other in self.connections)
+        self.broadcast()
+
+    def advance(self, player: Player, step: int) -> None:
+        self.game.advance(player, step)
+        if self._timer:
+            self._timer.cancel()
+            self._timer = None
+        if self.game.deadline:
+            delay = self.game.deadline - time.monotonic()
+            self._timer = asyncio.get_running_loop().call_later(delay, self._on_time_up)
+
+    def _on_time_up(self) -> None:
+        self.game.time_up()
+        self.broadcast()
 
     def broadcast(self) -> None:
         self.last_activity = time.monotonic()
@@ -64,15 +88,11 @@ class RoomRegistry:
     def __init__(self) -> None:
         self._rooms: dict[str, Room] = {}
 
-    def create(
-        self, questions: list[GameQuestion], host_name: str, *, host_plays: bool, shuffle: bool
-    ) -> Room:
+    def create(self, host_name: str, *, host_plays: bool) -> Room:
         self._purge_idle()
         if len(self._rooms) >= MAX_GAMES:
             raise GameError("Trop de parties en cours, réessaie plus tard.")
-        room = Room(
-            Game(self._new_code(), questions, host_name, host_plays=host_plays, shuffle=shuffle)
-        )
+        room = Room(Game(self._new_code(), host_name, host_plays=host_plays))
         self._rooms[room.game.code] = room
         return room
 
