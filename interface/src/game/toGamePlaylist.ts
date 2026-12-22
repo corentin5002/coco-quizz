@@ -6,7 +6,7 @@ export function toGamePlaylist(playlist: Playlist): GamePlaylist {
   return {
     id: playlist.id,
     title: playlist.title,
-    timer_seconds: timerSeconds(playlist),
+    timer_seconds: playlist.timerSeconds,
     questions: playlist.questions
       .filter((question) => typeof question === 'object')
       .map((question) => ({
@@ -15,20 +15,13 @@ export function toGamePlaylist(playlist: Playlist): GamePlaylist {
         media: gameMedia(question.media),
         options: question.answers.map((answer) => ({
           label: answer.label,
+          image_url: gameMedia(answer.image)?.url ?? null,
           // A box ticked before the type was changed must not count.
           is_correct: question.questionType === 'quiz' && Boolean(answer.isCorrect),
           detail: answer.detail || null,
         })),
       })),
   }
-}
-
-/** Null in manual mode. */
-export function timerSeconds({
-  isTimed,
-  timerSeconds,
-}: Pick<Playlist, 'isTimed' | 'timerSeconds'>): number | null {
-  return isTimed && timerSeconds ? timerSeconds : null
 }
 
 /** Players are told whether one or several answers are expected. */

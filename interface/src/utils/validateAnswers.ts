@@ -2,7 +2,7 @@ import type { ArrayFieldValidation } from 'payload'
 
 import { MAX_ANSWERS, MAX_ORDERED_ANSWERS, MIN_ANSWERS } from '@/utils/questionTypes'
 
-type Answer = { isCorrect?: boolean | null }
+type Answer = { isCorrect?: boolean | null; detail?: string | null }
 
 /** Same rules as GameQuestion.validate() in back/app/game/engine.py, checked while typing. */
 export const validateAnswers: ArrayFieldValidation = (value, { data }) => {
@@ -14,6 +14,9 @@ export const validateAnswers: ArrayFieldValidation = (value, { data }) => {
   if (answers.length > max) return `Il faut au maximum ${max} réponses.`
   if (questionType === 'quiz' && !answers.some((answer) => answer.isCorrect)) {
     return 'Coche au moins une bonne réponse.'
+  }
+  if (questionType === 'ordering' && !answers.every((answer) => answer.detail?.trim())) {
+    return 'Indique la valeur de chaque réponse : elle est affichée à la révélation.'
   }
   return true
 }

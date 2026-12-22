@@ -3,12 +3,31 @@ import type { DisplayedOption } from '@/game/displayOptions'
 
 import './AnswerOption.scss'
 
-type Props = { option: DisplayedOption; disabled: boolean; onPick: () => void }
+type Props = {
+  option: DisplayedOption
+  /** Picture above the text, instead of a small one next to it. */
+  isCard: boolean
+  disabled: boolean
+  onPick: () => void
+}
 
-/** One possible answer. */
-export function AnswerOption({ option, disabled, onPick }: Props) {
-  const { label, detail, isSelected, rank, verdict, result, isCelebrated } = option
-  const className = [
+/** One possible answer, picked with a touch. */
+export function AnswerOption({ option, isCard, disabled, onPick }: Props) {
+  return (
+    <button
+      type="button"
+      className={`${answerClassName(option)}${isCard ? ' answer-option--card' : ''}`}
+      aria-pressed={option.isSelected}
+      disabled={disabled}
+      onClick={onPick}
+    >
+      <AnswerContent option={option} />
+    </button>
+  )
+}
+
+export function answerClassName({ isSelected, verdict, isCelebrated }: DisplayedOption): string {
+  return [
     'answer-option',
     isSelected && 'answer-option--selected',
     verdict && `answer-option--${verdict}`,
@@ -16,15 +35,13 @@ export function AnswerOption({ option, disabled, onPick }: Props) {
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+export function AnswerContent({ option }: { option: DisplayedOption }) {
+  const { label, imageUrl, detail, rank, pickedRank, verdict, result, isCelebrated } = option
 
   return (
-    <button
-      type="button"
-      className={className}
-      aria-pressed={isSelected}
-      disabled={disabled}
-      onClick={onPick}
-    >
+    <>
       {result && (
         <span
           className="answer-option__gauge"
@@ -32,9 +49,15 @@ export function AnswerOption({ option, disabled, onPick }: Props) {
         />
       )}
       {rank !== null && <span className="answer-option__rank">{rank}</span>}
+      {imageUrl && (
+        // Already resized by Payload. The text next to it says what it shows.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="answer-option__image" src={imageUrl} alt="" />
+      )}
       <span className="answer-option__text">
         {label}
         {detail && <span className="answer-option__detail">{detail}</span>}
+        {pickedRank && <span className="answer-option__picked-rank">Ta place : {pickedRank}</span>}
       </span>
       {result && (
         <span className="answer-option__votes">
@@ -42,17 +65,20 @@ export function AnswerOption({ option, disabled, onPick }: Props) {
           <span className="answer-option__share">{result.percent}&nbsp;%</span>
         </span>
       )}
-      {verdict && (
-        <>
-          <span className="answer-option__mark" aria-hidden="true">
-            {verdict === 'right' ? '✓' : '✕'}
-          </span>
-          <span className="visually-hidden">
-            {verdict === 'right' ? 'Bonne réponse' : 'Mauvaise réponse'}
-          </span>
-        </>
+      {/* No tick on a right answer the player missed: green alone means « c'était celle-là ». */}
+      {(verdict === 'wrong' || isCelebrated) && (
+        <span className="answer-option__mark" aria-hidden="true">
+          {isCelebrated ? '✓' : '✕'}
+        </span>
       )}
+      {verdict && <span className="visually-hidden">{verdictLabel(option)}</span>}
       {isCelebrated && <ParticleBurst />}
-    </button>
+    </>
   )
+}
+
+/** For screen readers. */
+function verdictLabel({ verdict, isCelebrated }: DisplayedOption): string {
+  if (verdict === 'wrong') return 'Mauvaise réponse'
+  return isCelebrated ? 'Bonne réponse, trouvée' : 'Bonne réponse, pas trouvée'
 }

@@ -3,6 +3,7 @@
 import { choosePlaylist } from '@/actions/game'
 import { ActionBar } from '@/components/game/ActionBar/ActionBar'
 import { ShareLink } from '@/components/game/ShareLink/ShareLink'
+import { TimerSettings } from '@/components/game/TimerSettings/TimerSettings'
 import { Button } from '@/components/ui/Button/Button'
 import { ChoiceList } from '@/components/ui/ChoiceList/ChoiceList'
 import { findYou, useLiveGame } from '@/game/GameContext'
@@ -48,7 +49,7 @@ export function Lobby({ state, playlists }: Props) {
             choices={playlists.map((playlist) => ({
               value: playlist.id,
               label: playlist.title,
-              hint: `${playlist.questionCount} question${playlist.questionCount > 1 ? 's' : ''}, ${timerLabel(playlist.timerSeconds)}`,
+              hint: `${playlist.questionCount} question${playlist.questionCount > 1 ? 's' : ''}, ${playlist.timerSeconds} s par question`,
             }))}
             value={state.playlist?.id ?? null}
             onChange={selectPlaylist}
@@ -61,7 +62,7 @@ export function Lobby({ state, playlists }: Props) {
               {you.is_host
                 ? "Aucune collection pour l'instant : crée-la dans l'administration, puis recharge cette page."
                 : state.playlist
-                  ? `${state.playlist.title}, ${timerLabel(state.playlist.timer_seconds)}`
+                  ? `${state.playlist.title}, ${state.timer.is_timed ? `${state.timer.seconds} s par question` : 'sans minuteur'}`
                   : "L'hôte n'a pas encore choisi."}
             </p>
           </section>
@@ -70,6 +71,8 @@ export function Lobby({ state, playlists }: Props) {
 
       {you.is_host ? (
         <ActionBar hint={state.start_blocker ?? 'Tout le monde est prêt'}>
+          {/* Here and not under the playlists: a long list would hide it. */}
+          {state.playlist && <TimerSettings timer={state.timer} />}
           <Button
             disabled={state.start_blocker !== null}
             onClick={() => send({ type: 'advance', step: state.step })}
@@ -111,8 +114,4 @@ function playerStatus(player: PlayerView): { label: string; tone: 'accent' | 're
   return player.is_ready
     ? { label: 'Prêt', tone: 'ready' }
     : { label: 'Pas encore prêt', tone: 'waiting' }
-}
-
-function timerLabel(seconds: number | null): string {
-  return seconds === null ? 'sans timer' : `${seconds} s par question`
 }

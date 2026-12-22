@@ -129,10 +129,9 @@ export interface Playlist {
   id: number;
   title: string;
   /**
-   * La réponse se révèle toute seule à la fin du temps. Sans timer, c'est l'hôte qui la révèle.
+   * Proposée à l'hôte au moment de lancer : il peut la changer, ou jouer sans minuteur.
    */
-  isTimed?: boolean | null;
-  timerSeconds?: number | null;
+  timerSeconds: number;
   /**
    * Posées dans cet ordre. Glisse-les pour changer l'ordre.
    */
@@ -150,13 +149,17 @@ export interface Question {
   prompt: string;
   media?: (number | null) | Media;
   /**
-   * QCM et « Tu préfères » : de 2 à 4 réponses. « Remettre dans l'ordre » : saisis-les dans le bon ordre, elles seront mélangées pour les joueurs.
+   * QCM et « Tu préfères » : de 2 à 4 réponses. « Mettre dans l'ordre » : de 2 à 7 réponses, à saisir dans le bon ordre. Elles seront mélangées pour les joueurs.
    */
   answers: {
     label: string;
+    /**
+     * Paysage, portrait ou carré : elle est toujours affichée en entier.
+     */
+    image?: (number | null) | Media;
     isCorrect?: boolean | null;
     /**
-     * Affichée à la révélation : une date, un chiffre de ventes…
+     * Affichée à la révélation : une date, un nombre de ventes, de vues… Obligatoire pour « Mettre dans l'ordre ».
      */
     detail?: string | null;
     id?: string | null;
@@ -298,7 +301,6 @@ export interface PayloadMigration {
  */
 export interface PlaylistsSelect<T extends boolean = true> {
   title?: T;
-  isTimed?: T;
   timerSeconds?: T;
   questions?: T;
   updatedAt?: T;
@@ -316,6 +318,7 @@ export interface QuestionsSelect<T extends boolean = true> {
     | T
     | {
         label?: T;
+        image?: T;
         isCorrect?: T;
         detail?: T;
         id?: T;

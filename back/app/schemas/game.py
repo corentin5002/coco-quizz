@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.game.engine import GameOption, GamePlaylist, GameQuestion, Phase, QuestionType
+from app.game.protocol import TimerSeconds
 
 PlayerName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
@@ -36,6 +37,7 @@ class OptionInput(BaseModel):
     label: str = Field(max_length=300)
     is_correct: bool = False
     detail: str | None = Field(default=None, max_length=300)
+    image_url: str | None = None
 
 
 class MediaInput(BaseModel):
@@ -54,8 +56,7 @@ class QuestionInput(BaseModel):
 class PlaylistInput(BaseModel):
     id: int
     title: str
-    # Null in manual mode.
-    timer_seconds: int | None = Field(default=None, ge=5, le=600)
+    timer_seconds: TimerSeconds
     questions: list[QuestionInput]
 
     def to_game(self) -> GamePlaylist:
@@ -67,7 +68,10 @@ class PlaylistInput(BaseModel):
                 GameQuestion(
                     prompt=q.prompt,
                     question_type=q.question_type,
-                    options=[GameOption(o.label, o.is_correct, o.detail) for o in q.options],
+                    options=[
+                        GameOption(o.label, o.is_correct, o.detail, o.image_url)
+                        for o in q.options
+                    ],
                     media_kind=q.media.kind if q.media else None,
                     media_url=q.media.url if q.media else None,
                 )

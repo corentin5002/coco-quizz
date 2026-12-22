@@ -8,7 +8,7 @@ import { getPayload } from 'payload'
 import type { Playlist, Question } from '@/payload-types'
 
 type QuestionData = Pick<Question, 'prompt' | 'questionType' | 'answers'>
-type PlaylistData = Pick<Playlist, 'title' | 'isTimed'> & { questions: QuestionData[] }
+type PlaylistData = Pick<Playlist, 'title'> & { questions: QuestionData[] }
 
 const quiz = (prompt: string, answers: [label: string, isCorrect?: true][]): QuestionData => ({
   prompt,
@@ -63,14 +63,27 @@ const orderingQuestion: QuestionData = {
   ],
 }
 
+const filmsQuestion: QuestionData = {
+  prompt: 'Place ces films dans leur ordre de sortie, du plus ancien au plus récent',
+  questionType: 'ordering',
+  answers: [
+    { label: 'Rocky', detail: '1976' },
+    { label: 'Terminator', detail: '1984' },
+    { label: 'Dirty Dancing', detail: '1987' },
+    { label: 'Shutter Island', detail: '2010' },
+    { label: 'Avengers', detail: '2012' },
+    { label: 'Insaisissables (Now You See Me)', detail: '2013' },
+    { label: 'Interstellar', detail: '2014' },
+  ],
+}
+
 const playlists: PlaylistData[] = [
-  { title: 'Collection de test', isTimed: false, questions: testQuestions },
-  { title: 'Collection de test avec timer', isTimed: true, questions: testQuestions },
+  { title: 'Collection de test', questions: testQuestions },
   {
     title: 'Démo des trois types de questions',
-    isTimed: false,
     questions: [testQuestions[2], testQuestions[1], orderingQuestion],
   },
+  { title: "Démo : mettre dans l'ordre", questions: [filmsQuestion, orderingQuestion] },
 ]
 
 const payload = await getPayload({ config })

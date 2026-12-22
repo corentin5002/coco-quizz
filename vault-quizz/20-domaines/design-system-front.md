@@ -31,6 +31,7 @@ Certains tokens portent encore un nom de budget. Le rôle réel compte plus que 
 
 - `Button` et `ButtonLink` : `variant` (`primary` | `secondary` | `ghost`), `size` (`md` | `sm`). `type` vaut `button` par défaut pour ne pas soumettre un formulaire par accident.
 - `TextInput` : texte en 16px, sinon iOS zoome au focus. Se recentre quand le clavier s'ouvre.
+- `Switch` : interrupteur, une case à cocher native en dessous.
 - `ChoiceList` : choix unique en grandes cartes tactiles (rôle de l'hôte, collection).
 
 Les styles sont globaux, contrairement à Angular : le nom de bloc BEM doit être unique, les `@keyframes` aussi.
@@ -41,7 +42,7 @@ Ajouts propres au quizz : `_base.scss` (fond, police et marges de `body`), mixin
 
 ## Responsive
 
-**CSS mobile-first** : les styles de base visent le mobile, puis des `@media (min-width: …)` enrichissent pour le desktop. Cible tactile minimale : `--touch-target` (44px).
+**CSS mobile-first** : les styles de base visent le mobile, puis des `@media (min-width: …)` enrichissent pour le desktop. Le mixin `desktop` (à partir de 60rem) affiche le classement à côté de la question. Cible tactile minimale : `--touch-target` (44px).
 
 ## Source du design
 

@@ -1,6 +1,6 @@
 // Mirror of back/app/game/protocol.py and back/app/schemas/game.py. Keep both in sync.
 
-export type Phase = 'lobby' | 'question' | 'reveal' | 'leaderboard' | 'finished'
+export type Phase = 'lobby' | 'question' | 'reveal' | 'finished'
 export type GameQuestionType = 'single_choice' | 'multiple_choice' | 'ordering' | 'would_you_rather'
 export type GameMedia = { kind: 'image' | 'audio'; url: string }
 
@@ -27,12 +27,14 @@ export type PlayerView = {
   score: number
   rank: number | null
   has_answered: boolean
-  is_right: boolean | null
+  /** Points earned with this question. Only on the reveal, and null for a vote. */
+  gained: number | null
 }
 
 export type OptionView = {
   id: string
   label: string
+  image_url: string | null
   detail: string | null
   /** Only on the reveal of a "would you rather" question. */
   votes: number | null
@@ -53,7 +55,8 @@ export type GameState = {
   code: string
   phase: Phase
   step: number
-  playlist: { id: number; title: string; timer_seconds: number | null } | null
+  playlist: { id: number; title: string } | null
+  timer: { is_timed: boolean; seconds: number }
   start_blocker: string | null
   question_number: number
   question_count: number
@@ -68,6 +71,7 @@ export type ServerMessage = GameState | { type: 'error'; message: string }
 
 export type GameCommand =
   | { type: 'ready'; is_ready: boolean }
+  | { type: 'timer'; is_timed: boolean; seconds: number }
   | { type: 'answer'; step: number; option_ids: string[] }
   | { type: 'advance'; step: number }
 
@@ -75,11 +79,16 @@ export type GameCommand =
 export type GamePlaylist = {
   id: number
   title: string
-  timer_seconds: number | null
+  timer_seconds: number
   questions: {
     prompt: string
     question_type: GameQuestionType
     media: GameMedia | null
-    options: { label: string; is_correct: boolean; detail: string | null }[]
+    options: {
+      label: string
+      image_url: string | null
+      is_correct: boolean
+      detail: string | null
+    }[]
   }[]
 }

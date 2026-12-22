@@ -22,3 +22,10 @@
   flex-direction: column;
   min-height: 100dvh;
 }
+
+// Wide enough for a sidebar next to the page column.
+@mixin desktop {
+  @media (min-width: 60rem) {
+    @content;
+  }
+}

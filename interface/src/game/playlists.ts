@@ -3,15 +3,14 @@ import 'server-only'
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
-import { timerSeconds, toGamePlaylist } from '@/game/toGamePlaylist'
+import { toGamePlaylist } from '@/game/toGamePlaylist'
 import type { GamePlaylist } from '@/game/types'
 
 export type PlaylistSummary = {
   id: number
   title: string
   questionCount: number
-  /** Null in manual mode. */
-  timerSeconds: number | null
+  timerSeconds: number
 }
 
 /** Nothing here gives away a question: this list is sent to the browser. */
@@ -27,7 +26,7 @@ export async function listPlaylists(): Promise<PlaylistSummary[]> {
     id: playlist.id,
     title: playlist.title,
     questionCount: playlist.questions.length,
-    timerSeconds: timerSeconds(playlist),
+    timerSeconds: playlist.timerSeconds,
   }))
 }
 

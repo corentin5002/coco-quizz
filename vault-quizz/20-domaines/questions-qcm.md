@@ -4,7 +4,7 @@ tags: [questions, qcm, collections, spec]
 
 # Questions et modes de collection
 
-Spec donnée par l'utilisateur le 2026-12-22. **Développée**, timer compris. Design pensé en priorité pour le mobile, côté hôte comme côté joueurs.
+Spec donnée par l'utilisateur le 2026-12-22. **Développée**, minuteur compris. Design pensé en priorité pour le mobile, côté hôte comme côté joueurs.
 
 ## Modèle d'une question QCM
 
@@ -23,23 +23,39 @@ Spec donnée par l'utilisateur le 2026-12-22. **Développée**, timer compris. D
 
 Si le joueur a sélectionné une réponse juste : petite animation qui la fait grossir (`scale(1.2)`, effet rebond), avec une explosion de particules jaunes et dorées.
 
-## Modes d'une collection
+## Points
 
-- **Manuel** : l'hôte fait avancer les questions.
-- **Avec timer** : pour les parties où l'hôte est aussi joueur.
+Barème donné par l'utilisateur le 2026-12-22 : une question vaut **12 points**, divisés par le nombre de bonnes réponses (1 → 12, 2 → 6, 3 → 4, 4 → 3). On marque des points sans tout trouver.
+
+- **Une réponse fausse cochée annule une bonne réponse**, sans descendre sous 0. Règle ajoutée par Claude : sans elle, tout cocher rapporte 12 points à coup sûr.
+- « Mettre dans l'ordre » : chaque entrée à sa place exacte rapporte sa part. Arrondi au point le plus proche pour 5 et 7 entrées.
+- « Tu préfères » : aucun point.
+- Code : `GameQuestion.points` dans `back/app/game/engine.py`.
 
 ## Décisions prises en développant
 
 - Écran : `interface/src/components/game/Question/`. La question et sa révélation sont le même composant, pour que les couleurs et l'animation s'enchaînent sans changer d'écran.
-- Une coche ou une croix accompagne le vert et le rouge, pour les joueurs daltoniens. L'animation est coupée si le téléphone demande moins de mouvements.
+- **La coche n'apparaît que sur une bonne réponse trouvée par le joueur.** Une bonne réponse qu'il a manquée est verte sans coche, pour distinguer « pas répondu » de « bien répondu ». Une réponse fausse cochée a une croix. L'animation est coupée si le téléphone demande moins de mouvements.
 - Le joueur est prévenu quand plusieurs réponses sont possibles.
 - Le nombre de propositions et la présence d'une bonne réponse sont vérifiés dès la saisie dans Payload (`utils/validateAnswers.ts`), puis de nouveau par le service de jeu.
 - Dans l'admin il n'y a qu'un type « QCM ». Le jeu en déduit « une seule » ou « plusieurs » réponses selon le nombre de cases cochées, pour ne pas pouvoir se tromper de type.
-- Les questions « remettre dans l'ordre » ont un écran simple : on touche les réponses dans l'ordre.
 
-## Timer
+## Images des réponses
 
-- Réglé par collection dans l'admin : « Avec timer » et « Durée par question » (60 s par défaut, entre 5 et 600).
+Chaque réponse peut avoir une image, en plus de celle de la question. Elle n'est jamais recadrée, quel que soit son format (paysage, portrait, carré). QCM et « Tu préfères » : cartes sur deux colonnes, image au-dessus du texte. « Mettre dans l'ordre » : petite image à gauche du texte.
+
+## Questions « Mettre dans l'ordre »
+
+- De 2 à 7 entrées, saisies dans le bon ordre dans l'admin et mélangées pour les joueurs. On les range par **glisser-déposer** (`components/game/OrderingList/`, avec dnd-kit, déjà utilisé par Payload). Rejeté : toucher les réponses dans l'ordre, moins visuel.
+- Sur téléphone, la poignée à droite déplace tout de suite, le reste de la ligne après un appui court : un glissement rapide fait défiler la page.
+- **Chaque déplacement est enregistré**, pour ne rien perdre à la fin du minuteur. L'hôte voit donc « x sur y ont commencé à ranger », pas un nombre de réponses définitives. Un joueur qui ne déplace rien n'a pas répondu.
+- Chaque entrée a une **valeur obligatoire** (date, nombre de ventes, de vues, d'abonnés…), en texte libre pour écrire « 25 millions ». Elle ne s'affiche qu'à la révélation.
+- À la révélation, le bon ordre s'affiche. Chaque entrée est jugée séparément : verte avec l'animation de réussite, ou rouge avec la place que le joueur lui avait donnée.
+
+## Minuteur
+
+- Chaque collection a une durée par question (60 s par défaut, entre 5 et 600). **C'est l'hôte qui décide**, dans le salon : un interrupteur, activé par défaut, et la durée à côté.
+- Changer de collection reprend la durée de la nouvelle, sans réactiver un minuteur coupé.
 - À la fin, **la réponse se révèle toute seule**, puis l'hôte passe à la suite quand il veut. Il peut aussi révéler avant la fin.
 - Le minuteur tourne côté serveur (`Room` dans `back/app/game/room.py`). Le front reçoit `seconds_left`, une durée et pas une heure, car les horloges des téléphones diffèrent. Son compte à rebours n'est qu'un affichage.
 
@@ -50,10 +66,6 @@ Type `would_you_rather` : un vote, de 2 à 4 choix, sans bonne réponse ni point
 - À la révélation, le pourcentage remplit le fond de chaque choix comme une jauge, avec le nombre de votes à droite et le pourcentage en dessous.
 - Le pourcentage est calculé sur les joueurs qui ont voté : ceux qui n'ont pas répondu ne comptent pas.
 - Une case « Bonne réponse » cochée avant de changer le type est ignorée.
-
-## À préciser
-
-- Points : aujourd'hui, une réponse incomplète à un choix multiple vaut 0.
 
 ## Voir aussi
 

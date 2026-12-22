@@ -1,0 +1,61 @@
+@use '../../../styleguide/abstracts' as *;
+
+.switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--touch-target);
+  cursor: pointer;
+
+  // Still there for the keyboard and screen readers.
+  &__input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  &__track {
+    position: relative;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 1.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+    transition: background 0.15s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: var(--space-3);
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: var(--radius-full);
+      background: var(--color-muted);
+      transform: translateY(-50%);
+      transition:
+        left 0.15s,
+        background 0.15s;
+    }
+  }
+
+  &__input:checked + &__track {
+    border-color: var(--color-income);
+    background: var(--color-income);
+
+    &::after {
+      left: calc(100% - 1.25rem - var(--space-3));
+      background: var(--color-on-income);
+    }
+  }
+
+  &__input:focus-visible + &__track {
+    outline: 2px solid var(--color-income);
+    outline-offset: 2px;
+  }
+
+  &__label {
+    @include heading;
+  }
+}

@@ -10,6 +10,7 @@ from app.game.protocol import (
     Command,
     JoinCommand,
     ReadyCommand,
+    TimerCommand,
     command_adapter,
 )
 from app.game.room import Connection, Room, registry
@@ -74,6 +75,8 @@ def _run_command(command: Command, room: Room, player: Player) -> None:
     match command:
         case ReadyCommand(is_ready=is_ready):
             game.set_ready(player, is_ready)
+        case TimerCommand(is_timed=is_timed, seconds=seconds):
+            game.set_timer(player, is_timed=is_timed, seconds=seconds)
         case AnswerCommand(step=step, option_ids=option_ids):
             game.answer(player, option_ids, step)
         case AdvanceCommand(step=step):

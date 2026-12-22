@@ -55,7 +55,28 @@
   animation: answer-option-bounce 0.7s ease-out;
 }
 
+.answer-option--card {
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-12);
+}
+
 .answer-option {
+  // Never cropped, whatever its shape: landscape, portrait or square.
+  &__image {
+    flex-shrink: 0;
+    width: 6rem;
+    height: 4.5rem;
+    border-radius: var(--radius-8);
+    object-fit: contain;
+  }
+
+  &--card &__image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
   &__rank {
     display: grid;
     flex-shrink: 0;
@@ -77,6 +98,12 @@
     display: block;
     font-size: var(--font-size-14);
     font-weight: var(--font-weight-bold);
+  }
+
+  &__picked-rank {
+    display: block;
+    font-size: var(--font-size-13);
+    font-weight: var(--font-weight-regular);
   }
 
   // Fills the card from the left, behind its content.

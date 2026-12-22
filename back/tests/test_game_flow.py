@@ -11,6 +11,7 @@ def choice(prompt, right, wrong, question_type="single_choice"):
 PLAYLIST = {
     "id": 3,
     "title": "Démo",
+    "timer_seconds": 45,
     "questions": [
         choice("Capitale ?", ["Canberra"], ["Sydney", "Perth"])
         | {"media": {"kind": "audio", "url": "/api/media/file/a.mp3"}},
@@ -18,7 +19,7 @@ PLAYLIST = {
         {
             "prompt": "Dans l'ordre",
             "question_type": "ordering",
-            "options": [{"label": "Bastille", "detail": "1789"}, {"label": "Lune", "detail": "1969"}],
+            "options": [{"label": "Bastille", "detail": "1789", "image_url": "/api/media/file/b.jpg"}, {"label": "Lune", "detail": "1969"}],
         },
     ],
 }
@@ -75,19 +76,22 @@ def test_full_game_with_a_game_master(client):
         assert choose_playlist(client, guest).status_code == 409
         assert choose_playlist(client, host).status_code == 204
         lobby = wait_for(guest_ws, lambda m: m["playlist"] and m["start_blocker"] is None)
-        assert lobby["playlist"] == {"id": 3, "title": "Démo", "timer_seconds": None}
+        assert lobby["playlist"] == {"id": 3, "title": "Démo"}
+        assert lobby["timer"] == {"is_timed": True, "seconds": 45}
         assert lobby["players"][1]["is_ready"]
 
-        state = lobby
+        host_ws.send_json({"type": "advance", "step": lobby["step"]})
+        state = wait_for(guest_ws, in_phase("question"))
+        wait_for(host_ws, in_phase("question"))
         for index in range(3):
-            host_ws.send_json({"type": "advance", "step": state["step"]})
-            state = wait_for(guest_ws, in_phase("question"))
-            wait_for(host_ws, in_phase("question"))
             question = state["question"]
             assert question["solution"] is None
             assert all(o["detail"] is None for o in question["options"])
             if index == 0:
                 assert question["media"] == {"kind": "audio", "url": "/api/media/file/a.mp3"}
+            if index == 2:
+                images = {o["label"]: o["image_url"] for o in question["options"]}
+                assert images == {"Bastille": "/api/media/file/b.jpg", "Lune": None}
             if index in right:
                 picked = [o["id"] for o in question["options"] if o["label"] in right[index]]
             else:
@@ -98,14 +102,14 @@ def test_full_game_with_a_game_master(client):
 
             host_ws.send_json({"type": "advance", "step": state["step"]})
             state = wait_for(guest_ws, in_phase("reveal"))
-            assert state["players"][1]["is_right"] is (index in right)
+            assert state["players"][1]["gained"] == (12 if index in right else 0)
             assert state["question"]["solution"]
             wait_for(host_ws, in_phase("reveal"))
             host_ws.send_json({"type": "advance", "step": state["step"]})
-            state = wait_for(guest_ws, in_phase("finished" if index == 2 else "leaderboard"))
+            state = wait_for(guest_ws, in_phase("finished" if index == 2 else "question"))
             wait_for(host_ws, in_phase(state["phase"]))
 
-    assert state["players"][1]["score"] == 2
+    assert state["players"][1]["score"] == 24
     assert state["players"][1]["rank"] == 1
     assert state["players"][0]["rank"] is None
 
@@ -147,6 +151,7 @@ def test_invalid_messages_get_an_error_and_keep_the_socket_open(client):
             "not json",
             '{"type":"unknown"}',
             '{"type":"answer","step":0,"option_ids":[]}',
+            '{"type":"timer","is_timed":true,"seconds":1}',
         ):
             ws.send_text(bad)
             assert wait_for(ws, is_error)["message"]

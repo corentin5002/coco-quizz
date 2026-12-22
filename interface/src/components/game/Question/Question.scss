@@ -1,23 +1,61 @@
 @use '../../../styleguide/abstracts' as *;
 
+.question-layout {
+  @include desktop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  &__scores {
+    display: none;
+
+    @include desktop {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-16);
+      height: 100dvh;
+      padding: var(--space-24) var(--space-16);
+      border-left: 1px solid var(--color-border);
+      overflow-y: auto;
+    }
+  }
+
+  &__title {
+    @include display-s;
+  }
+}
+
 .question {
   @include page-column;
 
   flex: 1;
   gap: var(--space-16);
+  padding-top: var(--space-8);
+
+  // Still visible when a long question makes the page scroll.
+  &__header {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-8) 0;
+    background: var(--color-bg);
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--touch-target);
+  }
 
   &__progress {
     color: var(--color-income-text);
     font-weight: var(--font-weight-semibold);
-  }
-
-  // Still visible when a long question makes the page scroll.
-  &__countdown {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    padding: var(--space-8) 0;
-    background: var(--color-bg);
   }
 
   &__prompt {
@@ -41,6 +79,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-12);
+
+    // Answers with a picture, except the ones to put in order.
+    &--cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
   }
 
   &__instruction {

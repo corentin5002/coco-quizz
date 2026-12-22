@@ -35,6 +35,7 @@ Messages envoyés par le front :
 |---|---|
 | `{"type":"join","token":"…"}` | toujours le premier, dans les 10 secondes |
 | `{"type":"ready","is_ready":true}` | dans le salon |
+| `{"type":"timer","is_timed":true,"seconds":60}` | hôte seulement, dans le salon |
 | `{"type":"answer","step":1,"option_ids":["…"]}` | en phase `question`, modifiable jusqu'à la révélation. Une liste vide retire la réponse |
 | `{"type":"advance","step":1}` | hôte seulement, passe à la phase suivante |
 
@@ -44,19 +45,21 @@ Messages reçus : `{"type":"state", …}` et `{"type":"error","message":"…"}` 
 
 ## Phases
 
-`lobby → question → reveal → leaderboard → question → … → reveal → finished`
+`lobby → question → reveal → question → … → reveal → finished`
+
+Pas d'écran de scores entre deux questions. Le classement est toujours accessible pendant les questions : à droite sur ordinateur, derrière le bouton hamburger sur téléphone. Il change à la révélation.
 
 - `question` est `null` hors des phases `question` et `reveal`.
-- `seconds_left` donne le temps restant au moment de l'envoi, ou `null` sans timer. À zéro, le serveur passe seul en `reveal`.
+- `seconds_left` donne le temps restant au moment de l'envoi, ou `null` sans minuteur. À zéro, le serveur passe seul en `reveal`.
 - `votes` n'est rempli qu'à la révélation d'une question « Tu préfères ».
 - `solution` et `detail` restent `null` avant `reveal`, pour tout le monde, maître du jeu compris : son écran peut être projeté.
 - Pour `ordering`, `option_ids` et `solution` sont des listes ordonnées. Les options arrivent déjà mélangées.
-- Une réponse entièrement juste vaut 1 point, sinon 0. Les ex æquo partagent le même `rank`.
+- `gained` donne les points gagnés sur la question, à la révélation seulement. Barème : [[questions-qcm]]. Les ex æquo partagent le même `rank`.
 
 ## Côté interface
 
 - `game/GameConnection.ts` : la socket, la reconnexion et le dernier état reçu, sans React. `game/GameContext.tsx` la relie aux composants.
-- `components/game/GamePage/` : la même adresse affiche tour à tour pseudo, salon, questions, classement. Changer de phase ne change pas d'URL, donc recharger la page ramène toujours au bon écran.
+- `components/game/GamePage/` : la même adresse affiche tour à tour pseudo, salon, questions, résultat final. Changer de phase ne change pas d'URL, donc recharger la page ramène toujours au bon écran.
 - La sélection du joueur s'affiche sans attendre le serveur. Elle est liée au `step` : un nouvel état du même `step` ne l'efface pas.
 
 ## Voir aussi

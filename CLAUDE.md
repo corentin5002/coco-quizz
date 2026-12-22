@@ -97,7 +97,7 @@ Au 2026-12-22, notes existantes :
 - `00-index/MOC-quizz.md` — point d'entrée
 - `10-projet/conventions.md` — langue, nommage, front
 - `20-domaines/architecture.md` — qui fait quoi entre Payload et FastAPI, décisions et alternatives rejetées
-- `20-domaines/questions-qcm.md` — types de questions, révélation, timer des collections
+- `20-domaines/questions-qcm.md` — types de questions, points, images, révélation, minuteur
 - `20-domaines/temps-reel.md` — salon, déroulé d'une partie et messages WebSocket
 - `20-domaines/design-system-front.md` — tokens CSS (OKLCH, thèmes), composants
 

@@ -8,6 +8,10 @@ from enum import StrEnum
 
 MAX_PLAYERS = 50
 MAX_CHOICES = 4
+MAX_ORDERED_ITEMS = 7
+# Shared between the right answers of a question.
+QUESTION_POINTS = 12
+DEFAULT_TIMER_SECONDS = 60
 
 
 class GameError(Exception):
@@ -26,7 +30,6 @@ class Phase(StrEnum):
     LOBBY = "lobby"
     QUESTION = "question"
     REVEAL = "reveal"
-    LEADERBOARD = "leaderboard"
     FINISHED = "finished"
 
 
@@ -38,7 +41,9 @@ def _opaque_id() -> str:
 class GameOption:
     label: str
     is_correct: bool = False
+    # Shown on the reveal: a date, a number of sales…
     detail: str | None = None
+    image_url: str | None = None
     # Random on purpose: sequential ids would leak the expected order.
     id: str = field(default_factory=_opaque_id)
 
@@ -75,8 +80,10 @@ class GameQuestion:
         title = f"La question « {self.prompt} »"
         if len(self.options) < 2:
             raise GameError(f"{title} doit avoir au moins 2 réponses.")
-        if self.question_type != QuestionType.ORDERING and len(self.options) > MAX_CHOICES:
-            raise GameError(f"{title} doit avoir au maximum {MAX_CHOICES} réponses.")
+        is_ordering = self.question_type == QuestionType.ORDERING
+        max_options = MAX_ORDERED_ITEMS if is_ordering else MAX_CHOICES
+        if len(self.options) > max_options:
+            raise GameError(f"{title} doit avoir au maximum {max_options} réponses.")
         if self.question_type == QuestionType.SINGLE_CHOICE and len(self.solution) != 1:
             raise GameError(f"{title} doit avoir exactement une bonne réponse.")
         if self.question_type == QuestionType.MULTIPLE_CHOICE and not self.solution:
@@ -92,12 +99,20 @@ class GameQuestion:
         if self.question_type == QuestionType.ORDERING and len(option_ids) != len(known):
             raise GameError("Tous les éléments doivent être classés.")
 
-    def is_right(self, option_ids: list[str] | None) -> bool:
-        if option_ids is None or not self.has_solution:
-            return False
+    def points(self, option_ids: list[str] | None) -> int:
+        """Each right answer is worth an equal share of the points of the question.
+
+        A wrong pick cancels a right one: ticking every box must not pay.
+        """
+        if not option_ids or not self.has_solution:
+            return 0
         if self.question_type == QuestionType.ORDERING:
-            return option_ids == self.solution
-        return set(option_ids) == set(self.solution)
+            found = sum(a == b for a, b in zip(option_ids, self.solution, strict=True))
+        else:
+            right = set(self.solution)
+            found = sum(1 if option_id in right else -1 for option_id in option_ids)
+        # Only "ordering" questions of 5 or 7 items need rounding.
+        return round(QUESTION_POINTS * max(0, found) / len(self.solution))
 
 
 @dataclass
@@ -105,8 +120,8 @@ class GamePlaylist:
     id: int
     title: str
     questions: list[GameQuestion]
-    # Null in manual mode: only the host reveals the answers.
-    timer_seconds: int | None = None
+    # Suggested by the author. The host has the last word, see Game.set_timer.
+    timer_seconds: int = DEFAULT_TIMER_SECONDS
 
 
 @dataclass
@@ -133,6 +148,9 @@ class Game:
         # Chosen by the host in the lobby.
         self.playlist: GamePlaylist | None = None
         self.questions: list[GameQuestion] = []
+        # Without timer, only the host reveals the answers.
+        self.is_timed = True
+        self.timer_seconds = DEFAULT_TIMER_SECONDS
         self.phase = Phase.LOBBY
         # Incremented on every phase change, so that a double click cannot skip a phase.
         self.step = 0
@@ -194,9 +212,16 @@ class Game:
         for question in playlist.questions:
             question.validate()
         self.playlist = playlist
+        self.timer_seconds = playlist.timer_seconds
         self.questions = list(playlist.questions)
         if shuffle:
             random.shuffle(self.questions)
+
+    def set_timer(self, player: Player, *, is_timed: bool, seconds: int) -> None:
+        self.check_is_host(player)
+        self._check_in_lobby()
+        self.is_timed = is_timed
+        self.timer_seconds = seconds
 
     def answer(self, player: Player, option_ids: list[str], step: int) -> None:
         """Save or replace the answer. An empty list takes it back."""
@@ -221,10 +246,9 @@ class Game:
                 self._ask_question()
             case Phase.QUESTION:
                 self._reveal()
+            case Phase.REVEAL if self.question_index == len(self.questions) - 1:
+                self.phase = Phase.FINISHED
             case Phase.REVEAL:
-                is_last = self.question_index == len(self.questions) - 1
-                self.phase = Phase.FINISHED if is_last else Phase.LEADERBOARD
-            case Phase.LEADERBOARD:
                 self.question_index += 1
                 for each in self.players:
                     each.answer = None
@@ -254,12 +278,12 @@ class Game:
 
     def _ask_question(self) -> None:
         self.phase = Phase.QUESTION
-        if self.playlist and self.playlist.timer_seconds:
-            self.deadline = time.monotonic() + self.playlist.timer_seconds
+        if self.is_timed:
+            self.deadline = time.monotonic() + self.timer_seconds
 
     def _reveal(self) -> None:
         self.phase = Phase.REVEAL
         self.deadline = None
         for player in self.players:
-            if player.is_playing and self.question.is_right(player.answer):
-                player.score += 1
+            if player.is_playing:
+                player.score += self.question.points(player.answer)

@@ -1,0 +1,24 @@
+.timer-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+
+  &__duration {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: 6.5rem;
+    color: var(--color-ink-2);
+
+    // TextInput takes the whole width: here it leaves room for the unit.
+    .text-input {
+      min-width: 0;
+      text-align: right;
+    }
+
+    .text-input:disabled {
+      opacity: 0.45;
+    }
+  }
+}

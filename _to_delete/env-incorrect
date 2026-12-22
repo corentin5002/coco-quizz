@@ -1,0 +1,2 @@
+DATABASE_URL=postgresql://:@127.0.0.1:5433/
+PAYLOAD_SECRET=4ce4aaccf2b4a6f64a4b7096ebffb46d23d05b4ba4bd42c715882c97ffaed9f3

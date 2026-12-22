@@ -1,0 +1,86 @@
+@use '../../../styleguide/abstracts' as *;
+
+.score-menu {
+  // The ranking is always visible next to the question.
+  @include desktop {
+    display: none;
+  }
+
+  &__button {
+    display: grid;
+    place-items: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-10);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-income);
+      outline-offset: 2px;
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-width: 2;
+    }
+  }
+
+  &__panel {
+    width: min(20rem, 85vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-ink);
+
+    &[open] {
+      animation: score-menu-slide 0.2s ease-out;
+    }
+
+    &::backdrop {
+      background: oklch(0% 0 0 / 0.6);
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    min-height: 100%;
+    padding: calc(var(--space-16) + env(safe-area-inset-top)) var(--space-16) var(--space-24);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__title {
+    @include display-s;
+  }
+}
+
+@keyframes score-menu-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-menu__panel[open] {
+    animation: none;
+  }
+}

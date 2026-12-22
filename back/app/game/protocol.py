@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field, TypeAdapter
 from app.game.engine import Game, Phase, Player, QuestionType
 
 
+TimerSeconds = Annotated[int, Field(ge=5, le=600)]
+
+
 class JoinCommand(BaseModel):
     """Must be the first message sent on the socket."""
 
@@ -31,8 +34,14 @@ class ReadyCommand(BaseModel):
     is_ready: bool
 
 
+class TimerCommand(BaseModel):
+    type: Literal["timer"]
+    is_timed: bool
+    seconds: TimerSeconds
+
+
 # Choosing the playlist is not a command: see PUT /games/{code}/playlist.
-Command = ReadyCommand | AnswerCommand | AdvanceCommand
+Command = ReadyCommand | TimerCommand | AnswerCommand | AdvanceCommand
 
 command_adapter: TypeAdapter[Command] = TypeAdapter(
     Annotated[Command, Field(discriminator="type")]
@@ -42,6 +51,7 @@ command_adapter: TypeAdapter[Command] = TypeAdapter(
 class OptionView(BaseModel):
     id: str
     label: str
+    image_url: str | None
     # Always null before the reveal.
     detail: str | None
     # Only on the reveal of a "would you rather" question.
@@ -73,15 +83,18 @@ class PlayerView(BaseModel):
     score: int
     rank: int | None
     has_answered: bool
-    # Null outside of the reveal phase, and when there is no right answer.
-    is_right: bool | None
+    # Points earned with this question. Null outside of the reveal phase, and for a vote.
+    gained: int | None
 
 
 class PlaylistView(BaseModel):
     id: int
     title: str
-    # Null in manual mode.
-    timer_seconds: int | None
+
+
+class TimerView(BaseModel):
+    is_timed: bool
+    seconds: int
 
 
 class StateMessage(BaseModel):
@@ -91,6 +104,7 @@ class StateMessage(BaseModel):
     step: int
     # Null until the host has chosen one.
     playlist: PlaylistView | None
+    timer: TimerView
     # Lobby only: what is missing to start, in French. Null when the host can start.
     start_blocker: str | None
     question_number: int
@@ -124,6 +138,7 @@ def build_state(game: Game, viewer: Player) -> StateMessage:
                 OptionView(
                     id=o.id,
                     label=o.label,
+                    image_url=o.image_url,
                     detail=o.detail if is_reveal else None,
                     votes=game.count_votes(o.id)
                     if is_reveal and not current.has_solution
@@ -138,13 +153,10 @@ def build_state(game: Game, viewer: Player) -> StateMessage:
         code=game.code,
         phase=game.phase,
         step=game.step,
-        playlist=PlaylistView(
-            id=game.playlist.id,
-            title=game.playlist.title,
-            timer_seconds=game.playlist.timer_seconds,
-        )
+        playlist=PlaylistView(id=game.playlist.id, title=game.playlist.title)
         if game.playlist
         else None,
+        timer=TimerView(is_timed=game.is_timed, seconds=game.timer_seconds),
         start_blocker=game.start_blocker if game.phase == Phase.LOBBY else None,
         question_number=0 if game.phase == Phase.LOBBY else game.question_index + 1,
         question_count=len(game.questions),
@@ -161,7 +173,7 @@ def build_state(game: Game, viewer: Player) -> StateMessage:
                 score=p.score,
                 rank=game.rank(p) if p.is_playing else None,
                 has_answered=question is not None and p.answer is not None,
-                is_right=game.question.is_right(p.answer)
+                gained=game.question.points(p.answer)
                 if has_right_answer and p.is_playing
                 else None,
             )

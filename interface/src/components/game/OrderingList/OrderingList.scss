@@ -1,0 +1,57 @@
+.ordering-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  list-style: none;
+
+  &__item {
+    padding-right: 0;
+    cursor: grab;
+    // A long press must take the row, not select its text or open the menu of its picture.
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+
+    img {
+      pointer-events: none;
+    }
+
+    &--dragged {
+      z-index: 1; // above its neighbors, under the sticky header
+      border-color: var(--color-income);
+      background: var(--color-surface-2);
+      box-shadow: var(--shadow-glow-hero);
+      cursor: grabbing;
+    }
+  }
+
+  // As high as the row, so that a thumb cannot miss it.
+  &__handle {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    align-self: stretch;
+    width: 3.25rem;
+    margin: calc(-1 * var(--space-12)) 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-14);
+    background: none;
+    color: var(--color-ink-2);
+    cursor: inherit;
+    touch-action: none; // dragging from here never scrolls the page
+
+    &:focus-visible {
+      outline: 2px solid var(--color-income);
+      outline-offset: -4px;
+    }
+
+    svg {
+      width: 1.75rem;
+      height: 1.75rem;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-width: 3;
+    }
+  }
+}

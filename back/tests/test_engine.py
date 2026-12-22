@@ -33,36 +33,43 @@ def add_guest(game: Game, name: str = "Guest", *, is_ready: bool = True) -> Play
 @pytest.mark.parametrize(
     ("question", "picked", "expected"),
     [
-        (make_question(QuestionType.SINGLE_CHOICE, 1), [1], True),
-        (make_question(QuestionType.SINGLE_CHOICE, 1), [0], False),
-        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [2, 0], True),
-        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0], False),
-        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0, 1, 2], False),
-        (make_question(QuestionType.ORDERING), [0, 1, 2, 3], True),
-        (make_question(QuestionType.ORDERING), [1, 0, 2, 3], False),
+        (make_question(QuestionType.SINGLE_CHOICE, 1), [1], 12),
+        (make_question(QuestionType.SINGLE_CHOICE, 1), [0], 0),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [2, 0], 12),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0], 6),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 1, 2), [0, 1], 8),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 1, 2, 3), [3], 3),
+        # A wrong pick cancels a right one, never more.
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0, 1, 2], 6),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0, 1, 2, 3], 0),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [1, 3], 0),
+        (make_question(QuestionType.ORDERING), [0, 1, 2, 3], 12),
+        (make_question(QuestionType.ORDERING), [1, 0, 2, 3], 6),
+        (make_question(QuestionType.ORDERING, count=7), [0, 1, 2, 3, 4, 5, 6], 12),
+        (make_question(QuestionType.ORDERING, count=7), [0, 1, 2, 3, 4, 6, 5], 9),
     ],
 )
-def test_scores_one_point_only_for_a_fully_right_answer(question, picked, expected):
+def test_right_answers_share_the_points_of_the_question(question, picked, expected):
     game = make_game(question)
     game.advance(game.host, 0)
     game.answer(game.host, [question.options[i].id for i in picked], 1)
     game.advance(game.host, 1)
     assert game.phase == Phase.REVEAL
-    assert game.host.score == int(expected)
+    assert game.host.score == expected
 
 
 def test_goes_through_every_phase_and_clears_answers():
     questions = [make_question(QuestionType.SINGLE_CHOICE, 0) for _ in range(2)]
     game = make_game(*questions)
     phases = [game.phase]
-    for step in range(6):
+    for step in range(5):
         if game.phase == Phase.QUESTION:
             assert game.host.answer is None
             game.answer(game.host, game.question.solution, step)
         game.advance(game.host, step)
         phases.append(game.phase)
-    assert phases == ["lobby", "question", "reveal", "leaderboard", "question", "reveal", "finished"]
-    assert game.host.score == 2
+    assert phases == ["lobby", "question", "reveal", "question", "reveal", "finished"]
+    assert game.host.score == 24
 
 
 def test_double_click_does_not_skip_a_phase():
@@ -113,6 +120,7 @@ def test_answer_after_the_reveal_is_refused():
         make_question(QuestionType.MULTIPLE_CHOICE),
         make_question(QuestionType.MULTIPLE_CHOICE, 0, count=5),
         make_question(QuestionType.ORDERING, count=1),
+        make_question(QuestionType.ORDERING, count=8),
     ],
 )
 def test_badly_filled_questions_are_refused(question):
@@ -178,8 +186,7 @@ def test_would_you_rather_counts_votes_and_gives_no_point():
 
 def test_timer_runs_during_questions_only():
     questions = [make_question(QuestionType.SINGLE_CHOICE, 0) for _ in range(2)]
-    game = Game("ABCD", "Host", host_plays=True)
-    game.select_playlist(game.host, GamePlaylist(1, "Timed", questions, timer_seconds=60))
+    game = make_game(*questions)
     assert game.deadline is None
     game.advance(game.host, 0)
     assert game.deadline
@@ -191,3 +198,19 @@ def test_timer_runs_during_questions_only():
     # A click made just before the end must not skip the reveal.
     game.advance(game.host, 1)
     assert game.phase == Phase.REVEAL
+
+
+def test_the_host_decides_about_the_timer_in_the_lobby():
+    questions = [make_question(QuestionType.SINGLE_CHOICE, 0)]
+    game = Game("ABCD", "Host", host_plays=True)
+    guest = add_guest(game)
+    game.set_timer(game.host, is_timed=False, seconds=60)
+    game.select_playlist(game.host, GamePlaylist(1, "Playlist", questions, timer_seconds=30))
+    # Another playlist brings its own duration, without turning the timer back on.
+    assert (game.is_timed, game.timer_seconds) == (False, 30)
+    with pytest.raises(GameError):
+        game.set_timer(guest, is_timed=True, seconds=10)
+    game.advance(game.host, 0)
+    assert game.deadline is None
+    with pytest.raises(GameError):
+        game.set_timer(game.host, is_timed=True, seconds=10)
