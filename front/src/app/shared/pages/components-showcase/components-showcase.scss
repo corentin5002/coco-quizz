@@ -1,0 +1,28 @@
+@use 'abstracts' as *;
+
+%flex-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.components-showcase {
+  @extend %flex-column;
+
+  margin: var(--space-16);
+
+  &__categorychip {
+    @extend %flex-column;
+
+    padding: var(--space-16);
+    background: var(--color-surface);
+    border: var(--color-border) 2px solid;
+    border-radius: 0.5rem;
+  }
+
+  &__button {
+    @extend %flex-column;
+
+    flex-direction: row;
+  }
+}

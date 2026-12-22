@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.angular/
+
+# Python (if the backend is written in Python)
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Secrets
+.env*
+!.env.example
+
+# Editors and system files
+.idea/
+.DS_Store
+
+# Obsidian: per-machine window layout, rewritten on every click
+**/.obsidian/workspace*.json
