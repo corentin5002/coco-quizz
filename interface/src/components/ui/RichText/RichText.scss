@@ -1,0 +1,7 @@
+.rich-text {
+  white-space: pre-line; // keeps the line breaks typed in the admin panel
+
+  strong {
+    font-weight: var(--font-weight-bold);
+  }
+}

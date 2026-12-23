@@ -57,5 +57,5 @@ async def choose_playlist(
     player = room.game.find_player(body.token)
     if player is None:
         raise HTTPException(403, "Tu ne fais pas partie de cette partie.")
-    room.game.select_playlist(player, body.playlist.to_game(), shuffle=body.shuffle)
+    room.game.select_playlist(player, body.playlist.to_game())
     room.broadcast()

@@ -5,14 +5,21 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
-import type { Playlist, Question } from '@/payload-types'
+import type { Playlist } from '@/payload-types'
+import { toEditorContent } from '@/utils/richText'
 
-type QuestionData = Pick<Question, 'prompt' | 'questionType' | 'answers'>
+type QuestionData = {
+  prompt: string
+  questionType: 'quiz' | 'ordering' | 'would_you_rather'
+  allowsMultiple?: boolean
+  answers: { label: string; isCorrect?: boolean; detail?: string }[]
+}
 type PlaylistData = Pick<Playlist, 'title'> & { questions: QuestionData[] }
 
 const quiz = (prompt: string, answers: [label: string, isCorrect?: true][]): QuestionData => ({
   prompt,
   questionType: 'quiz',
+  allowsMultiple: answers.filter(([, isCorrect]) => isCorrect).length > 1,
   answers: answers.map(([label, isCorrect = false]) => ({ label, isCorrect })),
 })
 
@@ -91,10 +98,19 @@ const payload = await getPayload({ config })
 async function findOrCreateQuestion(data: QuestionData): Promise<number> {
   const { docs } = await payload.find({
     collection: 'questions',
-    where: { prompt: { equals: data.prompt } },
+    where: { title: { equals: data.prompt } },
     limit: 1,
   })
-  return (docs[0] ?? (await payload.create({ collection: 'questions', data }))).id
+  if (docs[0]) return docs[0].id
+  const created = await payload.create({
+    collection: 'questions',
+    data: {
+      ...data,
+      prompt: toEditorContent(data.prompt),
+      answers: data.answers.map((answer) => ({ ...answer, label: toEditorContent(answer.label) })),
+    },
+  })
+  return created.id
 }
 
 for (const { questions, ...playlist } of playlists) {

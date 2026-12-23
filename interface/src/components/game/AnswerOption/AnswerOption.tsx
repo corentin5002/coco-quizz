@@ -1,4 +1,5 @@
 import { ParticleBurst } from '@/components/game/ParticleBurst/ParticleBurst'
+import { RichText } from '@/components/ui/RichText/RichText'
 import type { DisplayedOption } from '@/game/displayOptions'
 
 import './AnswerOption.scss'
@@ -55,7 +56,7 @@ export function AnswerContent({ option }: { option: DisplayedOption }) {
         <img className="answer-option__image" src={imageUrl} alt="" />
       )}
       <span className="answer-option__text">
-        {label}
+        <RichText value={label} />
         {detail && <span className="answer-option__detail">{detail}</span>}
         {pickedRank && <span className="answer-option__picked-rank">Ta place : {pickedRank}</span>}
       </span>

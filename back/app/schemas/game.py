@@ -1,11 +1,34 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from app.game.engine import GameOption, GamePlaylist, GameQuestion, Phase, QuestionType
+from app.game.engine import (
+    GameOption,
+    GamePlaylist,
+    GameQuestion,
+    Phase,
+    QuestionType,
+    RichText,
+)
 from app.game.protocol import TimerSeconds
 
 PlayerName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+
+
+
+def rich_text_limit(max_length: int) -> AfterValidator:
+    """Same limits as in interface/src/collections/Questions.ts, whatever the formatting."""
+
+    def check(value: RichText) -> RichText:
+        if sum(len(segment.text) for segment in value) > max_length:
+            raise ValueError(f"Text longer than {max_length} characters")
+        return value
+
+    return AfterValidator(check)
+
+
+ShortRichText = Annotated[RichText, rich_text_limit(300)]
+LongRichText = Annotated[RichText, rich_text_limit(1000)]
 
 
 class GameCreate(BaseModel):
@@ -34,7 +57,7 @@ class GameSummary(BaseModel):
 
 
 class OptionInput(BaseModel):
-    label: str = Field(max_length=300)
+    label: ShortRichText
     is_correct: bool = False
     detail: str | None = Field(default=None, max_length=300)
     image_url: str | None = None
@@ -46,11 +69,12 @@ class MediaInput(BaseModel):
 
 
 class QuestionInput(BaseModel):
-    prompt: str = Field(max_length=1000)
+    prompt: LongRichText
     question_type: QuestionType
     media: MediaInput | None = None
     # In the expected order for "ordering" questions.
     options: list[OptionInput] = Field(max_length=50)
+    answer_description: LongRichText | None = None
 
 
 class PlaylistInput(BaseModel):
@@ -74,6 +98,7 @@ class PlaylistInput(BaseModel):
                     ],
                     media_kind=q.media.kind if q.media else None,
                     media_url=q.media.url if q.media else None,
+                    answer_description=q.answer_description,
                 )
                 for q in self.questions
             ],
@@ -84,4 +109,3 @@ class PlaylistChoice(BaseModel):
     # Proves that the request comes from the host.
     token: str = Field(max_length=100)
     playlist: PlaylistInput
-    shuffle: bool = False

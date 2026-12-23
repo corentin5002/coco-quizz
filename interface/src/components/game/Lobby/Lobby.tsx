@@ -6,6 +6,7 @@ import { ShareLink } from '@/components/game/ShareLink/ShareLink'
 import { TimerSettings } from '@/components/game/TimerSettings/TimerSettings'
 import { Button } from '@/components/ui/Button/Button'
 import { ChoiceList } from '@/components/ui/ChoiceList/ChoiceList'
+import { Switch } from '@/components/ui/Switch/Switch'
 import { findYou, useLiveGame } from '@/game/GameContext'
 import type { PlaylistSummary } from '@/game/playlists'
 import type { GameState, PlayerView } from '@/game/types'
@@ -73,6 +74,13 @@ export function Lobby({ state, playlists }: Props) {
         <ActionBar hint={state.start_blocker ?? 'Tout le monde est prêt'}>
           {/* Here and not under the playlists: a long list would hide it. */}
           {state.playlist && <TimerSettings timer={state.timer} />}
+          {state.playlist && (
+            <Switch
+              label="Mélanger les questions"
+              checked={state.is_shuffled}
+              onChange={(isShuffled) => send({ type: 'shuffle', is_shuffled: isShuffled })}
+            />
+          )}
           <Button
             disabled={state.start_blocker !== null}
             onClick={() => send({ type: 'advance', step: state.step })}

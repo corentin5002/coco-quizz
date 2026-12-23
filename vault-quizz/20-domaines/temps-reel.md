@@ -36,6 +36,7 @@ Messages envoyés par le front :
 | `{"type":"join","token":"…"}` | toujours le premier, dans les 10 secondes |
 | `{"type":"ready","is_ready":true}` | dans le salon |
 | `{"type":"timer","is_timed":true,"seconds":60}` | hôte seulement, dans le salon |
+| `{"type":"shuffle","is_shuffled":true}` | hôte seulement, dans le salon |
 | `{"type":"answer","step":1,"option_ids":["…"]}` | en phase `question`, modifiable jusqu'à la révélation. Une liste vide retire la réponse |
 | `{"type":"advance","step":1}` | hôte seulement, passe à la phase suivante |
 
@@ -52,8 +53,9 @@ Pas d'écran de scores entre deux questions. Le classement est toujours accessib
 - `question` est `null` hors des phases `question` et `reveal`.
 - `seconds_left` donne le temps restant au moment de l'envoi, ou `null` sans minuteur. À zéro, le serveur passe seul en `reveal`.
 - `votes` n'est rempli qu'à la révélation d'une question « Tu préfères ».
-- `solution` et `detail` restent `null` avant `reveal`, pour tout le monde, maître du jeu compris : son écran peut être projeté.
+- `solution`, `detail` et `answer_description` restent `null` avant `reveal`, pour tout le monde, maître du jeu compris : son écran peut être projeté.
 - Pour `ordering`, `option_ids` et `solution` sont des listes ordonnées. Les options arrivent déjà mélangées.
+- `prompt`, `label` et `answer_description` sont des listes de morceaux `{text, bold, italic}`, voir [[questions-qcm]].
 - `gained` donne les points gagnés sur la question, à la révélation seulement. Barème : [[questions-qcm]]. Les ex æquo partagent le même `rank`.
 
 ## Côté interface

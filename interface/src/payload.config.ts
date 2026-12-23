@@ -1,4 +1,10 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import {
+  BoldFeature,
+  FixedToolbarFeature,
+  ItalicFeature,
+  lexicalEditor,
+} from '@payloadcms/richtext-lexical'
 import { en } from '@payloadcms/translations/languages/en'
 import { fr } from '@payloadcms/translations/languages/fr'
 import path from 'path'
@@ -23,6 +29,10 @@ export default buildConfig({
     meta: { titleSuffix: ' — Quizz' },
   },
   collections: [Playlists, Questions, Media, Users],
+  // Only what utils/richText.ts sends to the players.
+  editor: lexicalEditor({
+    features: [FixedToolbarFeature(), BoldFeature(), ItalicFeature()],
+  }),
   secret: process.env.PAYLOAD_SECRET || '',
   /*
   Payload only checks the origin of the admin cookie when this array is not empty:

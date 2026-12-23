@@ -30,7 +30,10 @@ export const Playlists: CollectionConfig = {
       relationTo: 'questions',
       hasMany: true,
       required: true,
-      admin: { description: "Posées dans cet ordre. Glisse-les pour changer l'ordre." },
+      admin: {
+        description:
+          "Posées dans cet ordre, sauf si l'hôte choisit de les mélanger. Glisse-les pour changer l'ordre.",
+      },
     },
   ],
 }

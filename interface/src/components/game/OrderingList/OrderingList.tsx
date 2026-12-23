@@ -23,6 +23,7 @@ import type { SyntheticEvent } from 'react'
 
 import { AnswerContent, answerClassName } from '@/components/game/AnswerOption/AnswerOption'
 import type { DisplayedOption } from '@/game/displayOptions'
+import { plainText } from '@/utils/richText'
 
 import './OrderingList.scss'
 
@@ -101,7 +102,7 @@ function OrderingItem({ option }: { option: DisplayedOption }) {
         type="button"
         className="ordering-list__handle"
         {...attributes}
-        aria-label={`Déplacer ${option.label}`}
+        aria-label={`Déplacer ${plainText(option.label)}`}
         onPointerDown={listeners?.onPointerDown as never}
         onKeyDown={listeners?.onKeyDown as never}
         // Already handled by the pointer event.
@@ -118,7 +119,8 @@ function OrderingItem({ option }: { option: DisplayedOption }) {
 
 /** Read aloud by screen readers. */
 function announcementsFor(options: DisplayedOption[]): Announcements {
-  const label = (id: string | number) => options.find((option) => option.id === id)?.label
+  const label = (id: string | number) =>
+    plainText(options.find((option) => option.id === id)?.label ?? [])
   const place = (id: string | number) => options.findIndex((option) => option.id === id) + 1
 
   return {

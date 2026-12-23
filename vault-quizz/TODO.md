@@ -7,7 +7,7 @@
 	4. ~~types mettre les **dates/valeurs/nombre de vente d'albums** dans l'ordre~~
 4. ~~Panel pour enregistrer des nouvelles questions (pas juste en base ou json)~~
 	1. ~~"playlists" de questions pour faire des quizz à themes~~
-	2. mode question dans l'ordre ou aléatoire
+	2. ~~mode question dans l'ordre ou aléatoire~~
 	3. architecture :
 		1. quizz -> n a n -> questions 
 5. ~~Classement de la partie ?~~
@@ -23,7 +23,14 @@
 		3. gros logo
 	2. Couleurs
 	3. Fonts
+8. Ajouter aux questions, une description de la reponse, si le champs est vide dans le panel admin on affiche rien
 
+# TODO - plus tard
+
+- Meilleurs display des collections de questions
+- Plus d'animations
+- Changement de style graphique
+- Un encart "source" en bas des questions. (principalement pour dire : *source internet*)
 # Types de questions
 
 - Type QCM
@@ -32,4 +39,3 @@
 - Type mettre dans l'ordre des valeurs : **dates/valeurs/nombre de vente d'albums**
 - Question ouverte avec display derriere des reponses
 - Question type vote des joueurs "Qui a le plus de chance de devenir président autour de la table" -> le plus voté choisi ou écrit une nouvelle question.
-- 

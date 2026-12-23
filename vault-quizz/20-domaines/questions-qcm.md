@@ -23,6 +23,19 @@ Spec donnée par l'utilisateur le 2026-12-22. **Développée**, minuteur compris
 
 Si le joueur a sélectionné une réponse juste : petite animation qui la fait grossir (`scale(1.2)`, effet rebond), avec une explosion de particules jaunes et dorées.
 
+## Description de la réponse
+
+Texte facultatif par question (`answerDescription` dans Payload), affiché sous les réponses à la révélation, pour tous les types de questions. Vide ou composé d'espaces : rien ne s'affiche. À ne pas confondre avec `detail`, la valeur propre à chaque réponse.
+
+## Texte mis en forme
+
+L'énoncé, les réponses et la description de la réponse acceptent le **gras** et l'*italique* (éditeur Lexical de Payload, réglé dans `payload.config.ts`). « &trade; » tapé tel quel devient ™. La valeur ou précision d'une réponse reste un texte simple.
+
+- `utils/richText.ts` transforme le contenu de l'éditeur en morceaux `{text, bold, italic}`, seul format connu du service de jeu et du navigateur. Rejeté : envoyer du HTML, qu'il aurait fallu nettoyer pour éviter les scripts, ou le JSON de Lexical, qui lierait FastAPI à l'éditeur.
+- Ajouter une mise en forme demande donc de l'activer dans l'éditeur **et** de l'ajouter à ces morceaux (`game/types.ts`, `engine.py`, `components/ui/RichText/`).
+- Payload ne peut pas nommer une question d'après un texte mis en forme : le champ `title`, en lecture seule, est recopié de l'énoncé par `hooks/fillQuestionTitle.ts`. Rejeté : un identifiant à saisir à la main, une étape de plus par question.
+- Longueurs (1000 pour l'énoncé et la description, 300 pour une réponse) vérifiées sur le texte sans mise en forme, dans l'admin et par le service de jeu.
+
 ## Points
 
 Barème donné par l'utilisateur le 2026-12-22 : une question vaut **12 points**, divisés par le nombre de bonnes réponses (1 → 12, 2 → 6, 3 → 4, 4 → 3). On marque des points sans tout trouver.
@@ -38,7 +51,7 @@ Barème donné par l'utilisateur le 2026-12-22 : une question vaut **12 points**
 - **La coche n'apparaît que sur une bonne réponse trouvée par le joueur.** Une bonne réponse qu'il a manquée est verte sans coche, pour distinguer « pas répondu » de « bien répondu ». Une réponse fausse cochée a une croix. L'animation est coupée si le téléphone demande moins de mouvements.
 - Le joueur est prévenu quand plusieurs réponses sont possibles.
 - Le nombre de propositions et la présence d'une bonne réponse sont vérifiés dès la saisie dans Payload (`utils/validateAnswers.ts`), puis de nouveau par le service de jeu.
-- Dans l'admin il n'y a qu'un type « QCM ». Le jeu en déduit « une seule » ou « plusieurs » réponses selon le nombre de cases cochées, pour ne pas pouvoir se tromper de type.
+- Dans l'admin il n'y a qu'un type « QCM », avec une case « Plusieurs réponses possibles » (`allowsMultiple`). **C'est l'auteur qui décide**, demande de l'utilisateur du 2026-12-23 : la case peut être activée avec une seule bonne réponse, pour ne pas donner d'indice. Rejeté : déduire le mode du nombre de bonnes réponses, comme au départ. Case désactivée avec plusieurs bonnes réponses : refusé à l'enregistrement.
 
 ## Images des réponses
 
@@ -58,6 +71,10 @@ Chaque réponse peut avoir une image, en plus de celle de la question. Elle n'es
 - Changer de collection reprend la durée de la nouvelle, sans réactiver un minuteur coupé.
 - À la fin, **la réponse se révèle toute seule**, puis l'hôte passe à la suite quand il veut. Il peut aussi révéler avant la fin.
 - Le minuteur tourne côté serveur (`Room` dans `back/app/game/room.py`). Le front reçoit `seconds_left`, une durée et pas une heure, car les horloges des téléphones diffèrent. Son compte à rebours n'est qu'un affichage.
+
+## Ordre des questions
+
+Par défaut, l'ordre de la collection. **C'est l'hôte qui décide** de mélanger, dans le salon, avec un interrupteur sous le minuteur. Le mélange a lieu au lancement, et le réglage reste quand il change de collection. Rejeté : un réglage dans la collection, car le choix dépend de la partie.
 
 ## Questions « Tu préfères »
 

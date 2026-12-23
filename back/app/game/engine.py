@@ -37,9 +37,20 @@ def _opaque_id() -> str:
     return secrets.token_hex(4)
 
 
+@dataclass(frozen=True)
+class TextSegment:
+    text: str
+    bold: bool = False
+    italic: bool = False
+
+
+# Formatted text, without any HTML. Line breaks are "\n" characters.
+RichText = list[TextSegment]
+
+
 @dataclass
 class GameOption:
-    label: str
+    label: RichText
     is_correct: bool = False
     # Shown on the reveal: a date, a number of sales…
     detail: str | None = None
@@ -50,12 +61,14 @@ class GameOption:
 
 @dataclass
 class GameQuestion:
-    prompt: str
+    prompt: RichText
     question_type: QuestionType
     # For "ordering" questions, options are given in the expected order.
     options: list[GameOption]
     media_kind: str | None = None
     media_url: str | None = None
+    # Shown under the answers on the reveal.
+    answer_description: RichText | None = None
     displayed_options: list[GameOption] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -77,7 +90,8 @@ class GameQuestion:
         return [option.id for option in self.options if option.is_correct]
 
     def validate(self) -> None:
-        title = f"La question « {self.prompt} »"
+        prompt = "".join(segment.text for segment in self.prompt)
+        title = f"La question « {prompt} »"
         if len(self.options) < 2:
             raise GameError(f"{title} doit avoir au moins 2 réponses.")
         is_ordering = self.question_type == QuestionType.ORDERING
@@ -151,6 +165,8 @@ class Game:
         # Without timer, only the host reveals the answers.
         self.is_timed = True
         self.timer_seconds = DEFAULT_TIMER_SECONDS
+        # Off: the questions keep the order of the playlist.
+        self.is_shuffled = False
         self.phase = Phase.LOBBY
         # Incremented on every phase change, so that a double click cannot skip a phase.
         self.step = 0
@@ -202,9 +218,7 @@ class Game:
         self._check_in_lobby()
         player.is_ready = is_ready
 
-    def select_playlist(
-        self, player: Player, playlist: GamePlaylist, *, shuffle: bool = False
-    ) -> None:
+    def select_playlist(self, player: Player, playlist: GamePlaylist) -> None:
         self.check_is_host(player)
         self._check_in_lobby()
         if not playlist.questions:
@@ -214,14 +228,17 @@ class Game:
         self.playlist = playlist
         self.timer_seconds = playlist.timer_seconds
         self.questions = list(playlist.questions)
-        if shuffle:
-            random.shuffle(self.questions)
 
     def set_timer(self, player: Player, *, is_timed: bool, seconds: int) -> None:
         self.check_is_host(player)
         self._check_in_lobby()
         self.is_timed = is_timed
         self.timer_seconds = seconds
+
+    def set_shuffled(self, player: Player, is_shuffled: bool) -> None:
+        self.check_is_host(player)
+        self._check_in_lobby()
+        self.is_shuffled = is_shuffled
 
     def answer(self, player: Player, option_ids: list[str], step: int) -> None:
         """Save or replace the answer. An empty list takes it back."""
@@ -243,6 +260,8 @@ class Game:
         self.step += 1
         match self.phase:
             case Phase.LOBBY:
+                if self.is_shuffled:
+                    random.shuffle(self.questions)
                 self._ask_question()
             case Phase.QUESTION:
                 self._reveal()

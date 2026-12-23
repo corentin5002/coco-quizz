@@ -9,6 +9,7 @@ import { OrderingList } from '@/components/game/OrderingList/OrderingList'
 import { ScoreList } from '@/components/game/ScoreList/ScoreList'
 import { ScoreMenu } from '@/components/game/ScoreMenu/ScoreMenu'
 import { Button } from '@/components/ui/Button/Button'
+import { RichText } from '@/components/ui/RichText/RichText'
 import { displayOptions, toggleOption } from '@/game/displayOptions'
 import { findYou, useLiveGame } from '@/game/GameContext'
 import type { GameQuestionType, GameState, QuestionView } from '@/game/types'
@@ -59,7 +60,9 @@ export function Question({ state, question }: Props) {
               <Countdown secondsLeft={state.seconds_left} duration={state.timer.seconds} />
             )}
           </header>
-          <h1 className="question__prompt">{question.prompt}</h1>
+          <h1 className="question__prompt">
+            <RichText value={question.prompt} />
+          </h1>
 
           {question.media?.kind === 'image' && (
             // Already resized by Payload, and the size is unknown here: next/image brings nothing.
@@ -89,6 +92,12 @@ export function Question({ state, question }: Props) {
                 />
               ))}
             </div>
+          )}
+
+          {question.answer_description && (
+            <p className="question__answer-description">
+              <RichText value={question.answer_description} />
+            </p>
           )}
         </main>
 

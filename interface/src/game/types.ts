@@ -4,6 +4,10 @@ export type Phase = 'lobby' | 'question' | 'reveal' | 'finished'
 export type GameQuestionType = 'single_choice' | 'multiple_choice' | 'ordering' | 'would_you_rather'
 export type GameMedia = { kind: 'image' | 'audio'; url: string }
 
+/** Formatted text, without any HTML. Line breaks are "\n" characters. */
+export type TextSegment = { text: string; bold: boolean; italic: boolean }
+export type RichText = TextSegment[]
+
 export type GameSummary = {
   code: string
   phase: Phase
@@ -33,7 +37,7 @@ export type PlayerView = {
 
 export type OptionView = {
   id: string
-  label: string
+  label: RichText
   image_url: string | null
   detail: string | null
   /** Only on the reveal of a "would you rather" question. */
@@ -41,13 +45,15 @@ export type OptionView = {
 }
 
 export type QuestionView = {
-  prompt: string
+  prompt: RichText
   question_type: GameQuestionType
   media: GameMedia | null
   options: OptionView[]
   your_answer: string[] | null
   /** Null before the reveal. */
   solution: string[] | null
+  /** Null before the reveal, and when the author left it empty. */
+  answer_description: RichText | null
 }
 
 export type GameState = {
@@ -57,6 +63,7 @@ export type GameState = {
   step: number
   playlist: { id: number; title: string } | null
   timer: { is_timed: boolean; seconds: number }
+  is_shuffled: boolean
   start_blocker: string | null
   question_number: number
   question_count: number
@@ -72,6 +79,7 @@ export type ServerMessage = GameState | { type: 'error'; message: string }
 export type GameCommand =
   | { type: 'ready'; is_ready: boolean }
   | { type: 'timer'; is_timed: boolean; seconds: number }
+  | { type: 'shuffle'; is_shuffled: boolean }
   | { type: 'answer'; step: number; option_ids: string[] }
   | { type: 'advance'; step: number }
 
@@ -81,14 +89,15 @@ export type GamePlaylist = {
   title: string
   timer_seconds: number
   questions: {
-    prompt: string
+    prompt: RichText
     question_type: GameQuestionType
     media: GameMedia | null
     options: {
-      label: string
+      label: RichText
       image_url: string | null
       is_correct: boolean
       detail: string | null
     }[]
+    answer_description: RichText | null
   }[]
 }

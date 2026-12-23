@@ -38,7 +38,7 @@ export function Hub() {
   return (
     <main className="hub">
       <header>
-        <h1 className="hub__title">Quizz</h1>
+        <h1 className="hub__title">COCO-QUIZZ</h1>
         <p className="hub__intro">Crée une partie, envoie le lien, et c&apos;est parti.</p>
       </header>
 

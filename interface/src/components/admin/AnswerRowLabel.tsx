@@ -2,7 +2,9 @@
 
 import { useFormFields, useRowLabel } from '@payloadcms/ui'
 
-type Answer = { label?: string; isCorrect?: boolean }
+import { type EditorContent, plainText, toRichText } from '@/utils/richText'
+
+type Answer = { label?: EditorContent; isCorrect?: boolean }
 
 /** Title of an answer when its row is folded. */
 export function AnswerRowLabel() {
@@ -11,7 +13,7 @@ export function AnswerRowLabel() {
 
   return (
     <span>
-      {data.label || `Réponse ${rowNumber + 1}`}
+      {plainText(toRichText(data.label)) || `Réponse ${rowNumber + 1}`}
       {isQuiz && data.isCorrect ? ' ✓' : ''}
     </span>
   )

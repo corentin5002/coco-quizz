@@ -1,8 +1,8 @@
-import type { QuestionView } from '@/game/types'
+import type { QuestionView, RichText } from '@/game/types'
 
 export type DisplayedOption = {
   id: string
-  label: string
+  label: RichText
   imageUrl: string | null
   detail: string | null
   isSelected: boolean

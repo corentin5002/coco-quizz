@@ -2,10 +2,18 @@ import pytest
 from starlette.websockets import WebSocketDisconnect
 
 
+def rich(text, bold=False, italic=False):
+    return [{"text": text, "bold": bold, "italic": italic}]
+
+
+def text_of(rich_text):
+    return "".join(segment["text"] for segment in rich_text)
+
+
 def choice(prompt, right, wrong, question_type="single_choice"):
-    options = [{"label": label, "is_correct": True} for label in right]
-    options += [{"label": label} for label in wrong]
-    return {"prompt": prompt, "question_type": question_type, "options": options}
+    options = [{"label": rich(label), "is_correct": True} for label in right]
+    options += [{"label": rich(label)} for label in wrong]
+    return {"prompt": rich(prompt), "question_type": question_type, "options": options}
 
 
 PLAYLIST = {
@@ -14,12 +22,12 @@ PLAYLIST = {
     "timer_seconds": 45,
     "questions": [
         choice("Capitale ?", ["Canberra"], ["Sydney", "Perth"])
-        | {"media": {"kind": "audio", "url": "/api/media/file/a.mp3"}},
+        | {"media": {"kind": "audio", "url": "/api/media/file/a.mp3"}, "answer_description": rich("Pas Sydney™ !", bold=True)},
         choice("Mammifères ?", ["Dauphin", "Chauve-souris"], ["Requin"], "multiple_choice"),
         {
-            "prompt": "Dans l'ordre",
+            "prompt": rich("Dans l'ordre"),
             "question_type": "ordering",
-            "options": [{"label": "Bastille", "detail": "1789", "image_url": "/api/media/file/b.jpg"}, {"label": "Lune", "detail": "1969"}],
+            "options": [{"label": rich("Bastille"), "detail": "1789", "image_url": "/api/media/file/b.jpg"}, {"label": rich("Lune"), "detail": "1969"}],
         },
     ],
 }
@@ -79,6 +87,12 @@ def test_full_game_with_a_game_master(client):
         assert lobby["playlist"] == {"id": 3, "title": "Démo"}
         assert lobby["timer"] == {"is_timed": True, "seconds": 45}
         assert lobby["players"][1]["is_ready"]
+        assert lobby["is_shuffled"] is False
+        host_ws.send_json({"type": "shuffle", "is_shuffled": True})
+        wait_for(guest_ws, lambda m: m.get("is_shuffled"))
+        # The rest of the test needs the order of the playlist.
+        host_ws.send_json({"type": "shuffle", "is_shuffled": False})
+        wait_for(guest_ws, lambda m: m.get("is_shuffled") is False)
 
         host_ws.send_json({"type": "advance", "step": lobby["step"]})
         state = wait_for(guest_ws, in_phase("question"))
@@ -86,14 +100,15 @@ def test_full_game_with_a_game_master(client):
         for index in range(3):
             question = state["question"]
             assert question["solution"] is None
+            assert question["answer_description"] is None
             assert all(o["detail"] is None for o in question["options"])
             if index == 0:
                 assert question["media"] == {"kind": "audio", "url": "/api/media/file/a.mp3"}
             if index == 2:
-                images = {o["label"]: o["image_url"] for o in question["options"]}
+                images = {text_of(o["label"]): o["image_url"] for o in question["options"]}
                 assert images == {"Bastille": "/api/media/file/b.jpg", "Lune": None}
             if index in right:
-                picked = [o["id"] for o in question["options"] if o["label"] in right[index]]
+                picked = [o["id"] for o in question["options"] if text_of(o["label"]) in right[index]]
             else:
                 picked = [o["id"] for o in question["options"]]  # shuffled, so wrong
             guest_ws.send_json({"type": "answer", "step": state["step"], "option_ids": picked})
@@ -104,6 +119,8 @@ def test_full_game_with_a_game_master(client):
             state = wait_for(guest_ws, in_phase("reveal"))
             assert state["players"][1]["gained"] == (12 if index in right else 0)
             assert state["question"]["solution"]
+            expected = rich("Pas Sydney™ !", bold=True) if index == 0 else None
+            assert state["question"]["answer_description"] == expected
             wait_for(host_ws, in_phase("reveal"))
             host_ws.send_json({"type": "advance", "step": state["step"]})
             state = wait_for(guest_ws, in_phase("finished" if index == 2 else "question"))
@@ -186,3 +203,6 @@ def test_only_a_valid_playlist_from_a_player_is_accepted(client):
     assert refused.json()["detail"] == (
         "La question « Question » doit avoir exactement une bonne réponse."
     )
+    # The limit is on the whole text, not on each formatted part.
+    too_long = choice("", ["A"], ["B"]) | {"prompt": rich("a" * 600) + rich("b" * 600)}
+    assert choose_playlist(client, host, questions=[too_long]).status_code == 422

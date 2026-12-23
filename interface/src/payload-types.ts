@@ -133,7 +133,7 @@ export interface Playlist {
    */
   timerSeconds: number;
   /**
-   * Posées dans cet ordre. Glisse-les pour changer l'ordre.
+   * Posées dans cet ordre, sauf si l'hôte choisit de les mélanger. Glisse-les pour changer l'ordre.
    */
   questions: (number | Question)[];
   updatedAt: string;
@@ -145,14 +145,50 @@ export interface Playlist {
  */
 export interface Question {
   id: number;
+  /**
+   * Rempli automatiquement avec l'énoncé. Sert à retrouver la question ici.
+   */
+  title?: string | null;
   questionType: 'quiz' | 'would_you_rather' | 'ordering';
-  prompt: string;
+  prompt: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
   media?: (number | null) | Media;
+  /**
+   * Activé : le joueur peut cocher plusieurs réponses, même s'il n'y en a qu'une de bonne. Désactivé : il n'en choisit qu'une.
+   */
+  allowsMultiple?: boolean | null;
   /**
    * QCM et « Tu préfères » : de 2 à 4 réponses. « Mettre dans l'ordre » : de 2 à 7 réponses, à saisir dans le bon ordre. Elles seront mélangées pour les joueurs.
    */
   answers: {
-    label: string;
+    label: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    };
     /**
      * Paysage, portrait ou carré : elle est toujours affichée en entier.
      */
@@ -164,6 +200,24 @@ export interface Question {
     detail?: string | null;
     id?: string | null;
   }[];
+  /**
+   * Affichée sous les réponses à la révélation. Si elle est vide, rien ne s'affiche.
+   */
+  answerDescription?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -311,9 +365,11 @@ export interface PlaylistsSelect<T extends boolean = true> {
  * via the `definition` "questions_select".
  */
 export interface QuestionsSelect<T extends boolean = true> {
+  title?: T;
   questionType?: T;
   prompt?: T;
   media?: T;
+  allowsMultiple?: T;
   answers?:
     | T
     | {
@@ -323,6 +379,7 @@ export interface QuestionsSelect<T extends boolean = true> {
         detail?: T;
         id?: T;
       };
+  answerDescription?: T;
   updatedAt?: T;
   createdAt?: T;
 }

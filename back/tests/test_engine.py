@@ -9,12 +9,13 @@ from app.game.engine import (
     Phase,
     Player,
     QuestionType,
+    TextSegment,
 )
 
 
 def make_question(question_type: QuestionType, *correct: int, count: int = 4) -> GameQuestion:
-    options = [GameOption(label=str(i), is_correct=i in correct) for i in range(count)]
-    return GameQuestion("Question", question_type, options)
+    options = [GameOption(label=[TextSegment(str(i))], is_correct=i in correct) for i in range(count)]
+    return GameQuestion([TextSegment("Question")], question_type, options)
 
 
 def make_game(*questions: GameQuestion, host_plays: bool = True) -> Game:
@@ -35,6 +36,9 @@ def add_guest(game: Game, name: str = "Guest", *, is_ready: bool = True) -> Play
     [
         (make_question(QuestionType.SINGLE_CHOICE, 1), [1], 12),
         (make_question(QuestionType.SINGLE_CHOICE, 1), [0], 0),
+        # Several picks allowed, with a single right answer.
+        (make_question(QuestionType.MULTIPLE_CHOICE, 1), [1], 12),
+        (make_question(QuestionType.MULTIPLE_CHOICE, 1), [0, 1], 0),
         (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [2, 0], 12),
         (make_question(QuestionType.MULTIPLE_CHOICE, 0, 2), [0], 6),
         (make_question(QuestionType.MULTIPLE_CHOICE, 0, 1, 2), [0, 1], 8),
@@ -214,3 +218,20 @@ def test_the_host_decides_about_the_timer_in_the_lobby():
     assert game.deadline is None
     with pytest.raises(GameError):
         game.set_timer(game.host, is_timed=True, seconds=10)
+
+
+@pytest.mark.parametrize("is_shuffled", [False, True])
+def test_the_host_decides_about_the_order_of_the_questions(monkeypatch, is_shuffled):
+    questions = [make_question(QuestionType.SINGLE_CHOICE, 0) for _ in range(3)]
+    game = Game("ABCD", "Host", host_plays=True)
+    guest = add_guest(game)
+    monkeypatch.setattr("app.game.engine.random.shuffle", lambda items: items.reverse())
+    game.set_shuffled(game.host, is_shuffled)
+    # Choosing another playlist keeps the setting.
+    game.select_playlist(game.host, GamePlaylist(1, "Playlist", questions))
+    with pytest.raises(GameError):
+        game.set_shuffled(guest, not is_shuffled)
+    game.advance(game.host, 0)
+    assert game.questions == (questions[::-1] if is_shuffled else questions)
+    with pytest.raises(GameError):
+        game.set_shuffled(game.host, not is_shuffled)

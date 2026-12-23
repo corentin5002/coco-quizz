@@ -10,6 +10,7 @@ from app.game.protocol import (
     Command,
     JoinCommand,
     ReadyCommand,
+    ShuffleCommand,
     TimerCommand,
     command_adapter,
 )
@@ -77,6 +78,8 @@ def _run_command(command: Command, room: Room, player: Player) -> None:
             game.set_ready(player, is_ready)
         case TimerCommand(is_timed=is_timed, seconds=seconds):
             game.set_timer(player, is_timed=is_timed, seconds=seconds)
+        case ShuffleCommand(is_shuffled=is_shuffled):
+            game.set_shuffled(player, is_shuffled)
         case AnswerCommand(step=step, option_ids=option_ids):
             game.answer(player, option_ids, step)
         case AdvanceCommand(step=step):

@@ -61,6 +61,7 @@
   &__prompt {
     @include display-s;
 
+    font-weight: var(--font-weight-medium); // lets the words in bold stand out
     overflow-wrap: anywhere;
   }
 
@@ -89,5 +90,12 @@
 
   &__instruction {
     color: var(--color-muted);
+  }
+
+  &__answer-description {
+    padding: var(--space-12) var(--space-16);
+    border-radius: var(--radius-14);
+    background: var(--color-surface);
+    overflow-wrap: anywhere;
   }
 }

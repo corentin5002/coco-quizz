@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.game.engine import Game, Phase, Player, QuestionType
+from app.game.engine import Game, Phase, Player, QuestionType, RichText
 
 
 TimerSeconds = Annotated[int, Field(ge=5, le=600)]
@@ -40,8 +40,13 @@ class TimerCommand(BaseModel):
     seconds: TimerSeconds
 
 
+class ShuffleCommand(BaseModel):
+    type: Literal["shuffle"]
+    is_shuffled: bool
+
+
 # Choosing the playlist is not a command: see PUT /games/{code}/playlist.
-Command = ReadyCommand | TimerCommand | AnswerCommand | AdvanceCommand
+Command = ReadyCommand | TimerCommand | ShuffleCommand | AnswerCommand | AdvanceCommand
 
 command_adapter: TypeAdapter[Command] = TypeAdapter(
     Annotated[Command, Field(discriminator="type")]
@@ -50,7 +55,7 @@ command_adapter: TypeAdapter[Command] = TypeAdapter(
 
 class OptionView(BaseModel):
     id: str
-    label: str
+    label: RichText
     image_url: str | None
     # Always null before the reveal.
     detail: str | None
@@ -64,13 +69,15 @@ class MediaView(BaseModel):
 
 
 class QuestionView(BaseModel):
-    prompt: str
+    prompt: RichText
     question_type: QuestionType
     media: MediaView | None
     options: list[OptionView]
     your_answer: list[str] | None
     # Always null before the reveal. In the expected order for "ordering" questions.
     solution: list[str] | None
+    # Always null before the reveal, and when the author left it empty.
+    answer_description: RichText | None
 
 
 class PlayerView(BaseModel):
@@ -105,6 +112,8 @@ class StateMessage(BaseModel):
     # Null until the host has chosen one.
     playlist: PlaylistView | None
     timer: TimerView
+    # The host wants the questions in a random order.
+    is_shuffled: bool
     # Lobby only: what is missing to start, in French. Null when the host can start.
     start_blocker: str | None
     question_number: int
@@ -148,6 +157,7 @@ def build_state(game: Game, viewer: Player) -> StateMessage:
             ],
             your_answer=viewer.answer,
             solution=current.solution if is_reveal else None,
+            answer_description=current.answer_description if is_reveal else None,
         )
     return StateMessage(
         code=game.code,
@@ -157,6 +167,7 @@ def build_state(game: Game, viewer: Player) -> StateMessage:
         if game.playlist
         else None,
         timer=TimerView(is_timed=game.is_timed, seconds=game.timer_seconds),
+        is_shuffled=game.is_shuffled,
         start_blocker=game.start_blocker if game.phase == Phase.LOBBY else None,
         question_number=0 if game.phase == Phase.LOBBY else game.question_index + 1,
         question_count=len(game.questions),
