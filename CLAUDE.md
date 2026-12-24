@@ -28,8 +28,6 @@ L'hôte a deux modes possibles :
 | Base | PostgreSQL 17, schéma géré par les migrations Payload |
 | Mise en ligne | serveur perso, domaine prévu : `coco-quizz.yukihana.fr` |
 
-`front/` est l'ancien front Angular, remplacé par `interface/`. Ne plus y toucher, il sera supprimé.
-
 La liste des fonctionnalités voulues est dans `vault-quizz/TODO.md`. Elle appartient à l'utilisateur : la lire, ne pas la réécrire sans demande.
 
 # Commandes
