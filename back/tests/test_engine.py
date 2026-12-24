@@ -132,10 +132,13 @@ def test_badly_filled_questions_are_refused(question):
         make_game(question)
 
 
-def test_ordering_question_is_never_displayed_already_sorted():
+@pytest.mark.parametrize("count", range(2, 8))
+def test_ordering_question_never_starts_with_an_item_at_its_place(count):
     for _ in range(50):
-        question = make_question(QuestionType.ORDERING, count=2)
-        assert question.displayed_options != question.options
+        question = make_question(QuestionType.ORDERING, count=count)
+        displayed = [option.id for option in question.displayed_options]
+        assert sorted(displayed) == sorted(question.solution)
+        assert all(a != b for a, b in zip(displayed, question.solution, strict=True))
 
 
 def test_equal_scores_share_a_rank_and_names_are_unique():

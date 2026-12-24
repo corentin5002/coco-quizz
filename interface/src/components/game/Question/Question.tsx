@@ -19,7 +19,7 @@ import './Question.scss'
 const INSTRUCTIONS: Record<GameQuestionType, string> = {
   single_choice: 'Une seule bonne réponse',
   multiple_choice: 'Plusieurs réponses possibles. Une erreur annule une bonne réponse.',
-  ordering: 'Fais glisser les réponses pour les mettre dans le bon ordre',
+  ordering: 'Fais glisser les réponses dans le bon ordre : la première en haut, la dernière en bas',
   would_you_rather: 'Pas de bonne réponse, juste ton avis',
 }
 
@@ -42,7 +42,8 @@ export function Question({ state, question }: Props) {
   }
 
   const options = displayOptions(question, selection)
-  const isCards = question.question_type !== 'ordering' && options.some((option) => option.imageUrl)
+  const isOrdering = question.question_type === 'ordering'
+  const isCards = !isOrdering && options.some((option) => option.imageUrl)
 
   return (
     <div className="question-layout">
@@ -78,21 +79,23 @@ export function Question({ state, question }: Props) {
           )}
 
           <p className="question__instruction">{INSTRUCTIONS[question.question_type]}</p>
-          {question.question_type === 'ordering' && canAnswer ? (
-            <OrderingList options={options} onReorder={answer} />
-          ) : (
-            <div className={`question__options${isCards ? ' question__options--cards' : ''}`}>
-              {options.map((option) => (
-                <AnswerOption
-                  key={option.id}
-                  option={option}
-                  isCard={isCards}
-                  disabled={!canAnswer}
-                  onPick={() => answer(toggleOption(question, selection, option.id))}
-                />
-              ))}
-            </div>
-          )}
+          <div className={isOrdering ? 'question__ordering' : undefined}>
+            {isOrdering && canAnswer ? (
+              <OrderingList options={options} onReorder={answer} />
+            ) : (
+              <div className={`question__options${isCards ? ' question__options--cards' : ''}`}>
+                {options.map((option) => (
+                  <AnswerOption
+                    key={option.id}
+                    option={option}
+                    isCard={isCards}
+                    disabled={!canAnswer}
+                    onPick={() => answer(toggleOption(question, selection, option.id))}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
 
           {question.answer_description && (
             <p className="question__answer-description">

@@ -74,7 +74,8 @@ class GameQuestion:
     def __post_init__(self) -> None:
         self.displayed_options = list(self.options)
         if self.question_type == QuestionType.ORDERING and len(self.options) > 1:
-            while self.displayed_options == self.options:
+            # No item starts at its right place: a list with only two items swapped looks sorted.
+            while any(a is b for a, b in zip(self.displayed_options, self.options, strict=True)):
                 random.shuffle(self.displayed_options)
 
     @property

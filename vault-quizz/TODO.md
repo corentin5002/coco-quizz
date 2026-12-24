@@ -11,7 +11,7 @@
 	3. architecture :
 		1. quizz -> n a n -> questions 
 5. ~~Classement de la partie ?~~
-6. mettre en ligne sur serveur perso
+6. ~~mettre en ligne sur serveur perso~~
 	1. Mettre a jour la tours
 	2. nouveau nom de domaine : coco-quizz.yukihana.fr
 	3. tester en ligne 
@@ -23,7 +23,13 @@
 		3. gros logo
 	2. Couleurs
 	3. Fonts
-8. Ajouter aux questions, une description de la reponse, si le champs est vide dans le panel admin on affiche rien
+8. ~~Ajouter aux questions, une description de la reponse, si le champs est vide dans le panel admin on affiche rien~~
+
+## Fix 
+
+Melanger les questions des ordre
+Ajouter les photos
+ajouter les descriptions des reponses
 
 # TODO - plus tard
 

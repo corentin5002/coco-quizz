@@ -59,7 +59,7 @@ Chaque réponse peut avoir une image, en plus de celle de la question. Elle n'es
 
 ## Questions « Mettre dans l'ordre »
 
-- De 2 à 7 entrées, saisies dans le bon ordre dans l'admin et mélangées pour les joueurs. On les range par **glisser-déposer** (`components/game/OrderingList/`, avec dnd-kit, déjà utilisé par Payload). Rejeté : toucher les réponses dans l'ordre, moins visuel.
+- De 2 à 7 entrées, saisies dans le bon ordre dans l'admin et mélangées pour les joueurs. **Aucune entrée ne démarre à sa bonne place** : interdire seulement l'ordre exact laissait des listes presque triées, qui semblaient non mélangées. On les range par **glisser-déposer** (`components/game/OrderingList/`, avec dnd-kit, déjà utilisé par Payload). Rejeté : toucher les réponses dans l'ordre, moins visuel.
 - Sur téléphone, la poignée à droite déplace tout de suite, le reste de la ligne après un appui court : un glissement rapide fait défiler la page.
 - **Chaque déplacement est enregistré**, pour ne rien perdre à la fin du minuteur. L'hôte voit donc « x sur y ont commencé à ranger », pas un nombre de réponses définitives. Un joueur qui ne déplace rien n'a pas répondu.
 - Chaque entrée a une **valeur obligatoire** (date, nombre de ventes, de vues, d'abonnés…), en texte libre pour écrire « 25 millions ». Elle ne s'affiche qu'à la révélation.

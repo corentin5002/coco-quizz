@@ -20,3 +20,5 @@ __pycache__/
 
 # Obsidian: per-machine window layout, rewritten on every click
 **/.obsidian/workspace*.json
+backups/
+*.dump

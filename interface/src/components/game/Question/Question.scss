@@ -88,6 +88,41 @@
     }
   }
 
+  // Arrow along the right side, from the first answer down to the last one.
+  &__ordering {
+    position: relative;
+    padding-right: var(--space-32);
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    // Shaft
+    &::before {
+      top: 0;
+      right: 0.625rem;
+      bottom: 2px;
+      width: 3px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(to bottom, transparent, var(--color-ink-2) 40%);
+    }
+
+    // Head
+    &::after {
+      right: 0.3125rem;
+      bottom: 3px;
+      width: 0.8125rem;
+      height: 0.8125rem;
+      border: solid var(--color-ink-2);
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg);
+    }
+  }
+
   &__instruction {
     color: var(--color-muted);
   }
@@ -96,6 +131,9 @@
     padding: var(--space-12) var(--space-16);
     border-radius: var(--radius-14);
     background: var(--color-surface);
+    // Same size as the answers.
+    font-size: var(--font-size-16);
+    line-height: 1.375rem;
     overflow-wrap: anywhere;
   }
 }
